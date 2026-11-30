@@ -2,7 +2,7 @@
 // FakeNode + mocked ./mistNode convention used by
 // src/net/DiscoverySession.test.ts and src/net/RoomSession.test.ts.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { EVENT_PEER_CONNECTED, EVENT_PEER_DISCONNECTED, EVENT_RAW } from '@tik-choco/mistai'
+import { createRoomConsumers, EVENT_PEER_CONNECTED, EVENT_PEER_DISCONNECTED, EVENT_RAW } from '@tik-choco/mistai'
 import {
   DELIVERY_RELIABLE_UNORDERED,
   EVENT_PEER_CONNECTED as WRAPPER_PEER_CONNECTED,
@@ -105,8 +105,18 @@ vi.mock('./mistNode', () => ({
   },
 }))
 
+vi.mock('@tik-choco/mistai', async importOriginal => {
+  const actual = await importOriginal<typeof import('@tik-choco/mistai')>()
+  return { ...actual, createRoomConsumers: vi.fn(actual.createRoomConsumers) }
+})
+
 // Import AFTER the mock so mistaiNode.ts binds to it.
 const { createMistaiNode, mistaiNodeId } = await import('./mistaiNode')
+
+it('enables room consumer failover by default', async () => {
+  await import('./aiRooms')
+  expect(createRoomConsumers).toHaveBeenCalledWith(createMistaiNode, expect.objectContaining({ retry: true }))
+})
 
 // mistaiNode.ts's room ref-counts are module-level state, shared by every
 // handle for the lifetime of the process (by design — see its header

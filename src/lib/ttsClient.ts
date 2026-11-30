@@ -116,10 +116,8 @@ async function requestTtsOverNetwork(roomId: string, req: TtsRequest): Promise<T
   try {
     return await requestTtsOverNetworkRaw(roomId, req)
   } catch {
-    // requestTts already retries once against a different provider internally
-    // (mistai's ConsumerClient); anything that still reaches here — no
-    // eligible provider, a real voice_error, the room's 120s request timeout
-    // — is "no audio this way", same as every other unhappy path here.
+    // The client default (retry: true in aiRooms) enables one failover before
+    // output, never for metered models. Any remaining failure produces no audio.
     return null
   }
 }
