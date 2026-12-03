@@ -1,5 +1,7 @@
 # tc-vrsns2
 
+[English](README.md) · [日本語](README.ja.md) · [简体中文](README.zh.md)
+
 A P2P metaverse built only from assets that are safe to release publicly (successor to tc-vrsns).
 
 - Preact + Vite + TypeScript

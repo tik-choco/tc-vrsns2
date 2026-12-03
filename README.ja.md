@@ -1,0 +1,36 @@
+# tc-vrsns2
+
+[English](README.md) · [日本語](README.ja.md) · [简体中文](README.zh.md)
+
+公開可能な素材で構成された P2P メタバースです。tc-vrsns の後継プロジェクトで、Preact、Vite、TypeScript を使用しています。
+
+- mistlib（P2P/WASM）でプレイヤーの状態を同期し、テキストチャットと音声チャットを提供します。
+- 歩行と走行にはプロジェクト独自のモーションを使用し、待機・ジャンプ・落下のアニメーションはコードで生成します。標準アバターは基本図形を組み合わせて作られています。
+- tc-storage と互換性があり、スナップショットから参照先を読み取り、CID で VRM データを取得します。VRM、プロフィール、DID は共通のデータ契約に従います。
+- 描画ループには `renderer.setAnimationLoop` を使用し、将来の WebXR 対応を見据えています。
+
+## 役割
+
+tc-vrsns2 は、アバターで参加できる共有空間です。キャラクター情報の管理は tc-town が担います。tc-vrsns2 は共有バスの `character-index` を読み取り専用で参照し、選んだキャラクターの VRM をアバターとして使用します。
+
+## アーキテクチャ
+
+| レイヤー | パス | 役割 |
+|---|---|---|
+| ワールド | `src/world/` | three.js と @pixiv/three-vrm によるシーン、キャラクター操作、アニメーション生成、他プレイヤーの動きの補間 |
+| ネットワーク | `src/net/` | `RoomSession` による入室、状態同期（AOI／`updatePosition`）、テキスト・音声チャット、ピアからの入力の検証 |
+| ストレージ／プロフィール | `src/storage/` `src/profile/` `src/interop/` | データ契約に従った共有コードの取り込みと調整 |
+| UI | `src/ui/` `src/app.tsx` | Preact の UI。`useSession` が統合窓口 |
+| 共通 | `src/shared/types.ts` `src/lib/mistNode.ts` | レイヤー間で共有する型と、ページごとに 1 つの MistNode インスタンス |
+
+## ローカル開発
+
+```sh
+npm install
+cp .env.example .env
+npm run dev
+```
+
+`.env` の作成は任意です。エンジンをローカルで開発する場合は `MISTLIB_LOCAL` を設定します。エンジンと JavaScript ラッパーは npm の `@tik-choco/mistlib` と `@tik-choco/mistlib-web` から取得します。リリース用ブランチは `main`、開発用ブランチは `develop` です。
+
+詳細は英語版の[ネットワーク](README.md#networking)、[Web Storage のキー](README.md#web-storage-keys)、[ライセンス](README.md#license)を参照してください。
