@@ -56,6 +56,7 @@ type Props = {
    * reads better than the generic 'catalog.empty' for a props catalog).
    * Falls back to 'catalog.empty' when omitted. */
   emptyLabel?: string
+  emptyHint?: string
 }
 
 // Shared inventory layout for the avatar/world/objects panels: a search +
@@ -88,6 +89,7 @@ export function CatalogPanel({
   footer,
   kindFilter,
   emptyLabel,
+  emptyHint,
 }: Props) {
   const { t } = useTranslation()
   const [selected, setSelected] = useState<string | null>(null)
@@ -151,6 +153,7 @@ export function CatalogPanel({
             ? t('catalog.noMatches', { query: trimmedQuery })
             : t('catalog.empty')}
       </p>
+      {catalogEmpty && emptyHint && <p class="catalog-hint">{emptyHint}</p>}
     </div>
   )
 

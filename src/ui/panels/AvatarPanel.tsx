@@ -66,6 +66,8 @@ export function AvatarPanel(props: Props) {
         uploadLabel={t('avatar.upload')}
         uploadingLabel={t('avatar.uploading')}
         selectPrompt={t('avatar.selectPrompt')}
+        emptyLabel={props.townCharacters.length === 0 ? t('avatar.empty') : undefined}
+        emptyHint={props.townCharacters.length === 0 ? t('avatar.emptyHint') : undefined}
         defaultCard={{
           label: t('avatar.default'),
           active: props.currentAvatarCid === null,

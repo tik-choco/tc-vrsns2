@@ -69,6 +69,8 @@ export const ja: Dict = {
   'avatar.equip': '装備する',
   'avatar.equipped': '装備中',
   'avatar.remove': '削除',
+  'avatar.empty': '利用できるアバターはまだありません。',
+  'avatar.emptyHint': 'VRM ファイルをアップロードまたはドラッグ＆ドロップするか、tc-storage に追加してください。',
   'avatar.selectPrompt': 'プレビューするアバターを選択してください。',
   'avatar.name': '名前',
   'avatar.author': '作者',
