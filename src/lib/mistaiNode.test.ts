@@ -43,6 +43,7 @@ class FakeNode {
   enableAsyncJoin(): void {
     const waits = new Map<string, Promise<unknown>>()
     this.joinRoomAsync = (roomId: string) => {
+      this.joinedRooms.push(roomId)
       let wait = waits.get(roomId)
       if (wait) return wait
       wait = new Promise((resolve, reject) => {
@@ -185,6 +186,7 @@ describe('sends during the join window', () => {
     await handle.init()
     handle.joinRoom(roomId)
 
+    expect(fakeNode.joinedRooms).toEqual([roomId])
     handle.sendMessage(null, new Uint8Array([1]), DELIVERY_RELIABLE_UNORDERED)
     expect(fakeNode.sent).toEqual([]) // queued, NOT dropped and NOT thrown
 

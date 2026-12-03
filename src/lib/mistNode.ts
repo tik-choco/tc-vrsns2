@@ -4,15 +4,8 @@
 // `new MistNode(...).init()` calls race for that single slot; whichever inits
 // second throws. Every consumer (net layer, shared profile storage, VRM
 // distribution) must go through this one shared instance.
-import { MistNode } from "@tik-choco/mistlib-web";
-import * as mistWasmUntyped from "@tik-choco/mistlib";
+import { getBuildInfo, getVersion, MistNode } from "@tik-choco/mistlib-web";
 import { mistSignalingConfig } from "./mistSignaling";
-
-// Read version and build metadata for diagnostics after the wrapper initializes.
-const mistWasm = mistWasmUntyped as unknown as {
-  get_version: (() => string) | undefined;
-  get_build_info: (() => string) | undefined;
-};
 
 // Per-TAB node id, deliberately in sessionStorage (not localStorage): the
 // node id is this tab's identity toward peers, and localStorage is shared
@@ -66,15 +59,8 @@ export async function ensureMistNode(): Promise<InstanceType<typeof MistNode>> {
     initPromise = (async () => {
       if (!node) node = new MistNode(getPageNodeId(), mistSignalingConfig());
       await node.init();
-      // Log version/build metadata for either the npm or MISTLIB_LOCAL engine.
-      // Metadata availability alone does not identify the engine's source.
-      const engineVersion = mistWasm.get_version?.();
-      const engineBuild = mistWasm.get_build_info?.();
-      if (engineVersion !== undefined && engineBuild !== undefined) {
-        console.log(`[mistlib] engine version=${engineVersion} build=${engineBuild}`);
-      } else {
-        console.log("[mistlib] get_version/get_build_info unavailable in this engine build");
-      }
+      const [engineVersion, engineBuild] = await Promise.all([getVersion(), getBuildInfo()]);
+      console.log(`[mistlib] engine version=${engineVersion} build=${engineBuild}`);
       return node;
     })();
     initPromise.finally(() => {

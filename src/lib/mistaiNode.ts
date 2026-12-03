@@ -98,14 +98,6 @@ class MistaiNodeHandle implements MistNodeLike {
     if (!this.node) {
       throw new Error('mistaiNode: joinRoom() called before init() resolved')
     }
-    // The real node's own joinRoom() call goes FIRST, before this handle
-    // records anything: it is normally a fire-and-forget "send the join
-    // request" call that does not throw, but if it ever did, bumping
-    // roomRefCounts / registering a subscription first would leak both — a
-    // future leaveRoom(roomId) would decrement a ref count this handle never
-    // actually holds, and the room-event subscription would linger for a
-    // join that never happened.
-    this.node.joinRoom(roomId)
     this.trackJoinCompletion(roomId)
     if (!this.joinedRooms.has(roomId)) {
       this.joinedRooms.add(roomId)
@@ -190,16 +182,14 @@ class MistaiNodeHandle implements MistNodeLike {
    * it degrades to "ready immediately", i.e. the old behaviour plus
    * sendMessage's transient guard.
    *
-   * Called IN ADDITION to joinRoom() above rather than instead of it: the
-   * wrapper documents re-joining the same room as an idempotent re-announce,
-   * so the cost is one redundant request, and in exchange the join is still
-   * requested through the plain documented path even if this awaitable
-   * counterpart ever turns out to only observe rather than initiate.
+   * Start the join through the awaitable API so an early announce needs
+   * only one join request.
    */
   private trackJoinCompletion(roomId: string): void {
-    if (this.readyRooms.has(roomId) || this.joinWaits.has(roomId)) return
-    const node = this.node as unknown as { joinRoomAsync?: (id: string) => Promise<unknown> } | null
-    if (!node || typeof node.joinRoomAsync !== 'function') {
+    const node = this.node
+    if (!node || this.joinWaits.has(roomId)) return
+    if (this.readyRooms.has(roomId) || typeof node.joinRoomAsync !== 'function') {
+      node.joinRoom(roomId)
       this.readyRooms.add(roomId)
       return
     }
