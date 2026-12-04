@@ -1,6 +1,4 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { Switch } from '@tik-choco/mistai/preact'
-import '@tik-choco/mistai/ui.css'
 import { Shuffle, LogIn } from 'lucide-preact'
 import type { PlayerProfile } from '../shared/types'
 import { useTranslation, type TranslationKey } from '../i18n'
@@ -42,15 +40,12 @@ const MANUAL_ERROR_KEYS: Record<JoinErrorCode, TranslationKey> = {
   renderer: 'join.manualRenderer',
 }
 
-const PUBLIC_LABEL_ID = 'join-public-label'
-const PUBLIC_HINT_ID = 'join-public-hint'
-
 export function JoinScreen({ busy, error, errorCode, joinFailed, initialProfile, initialRoomId, inviteRoomId, discoveredRooms, onJoin, onRetryResume, hidden, onPreview }: Props) {
   const { t } = useTranslation()
   const [roomInput, setRoomInput] = useState(initialRoomId)
   const [name, setName] = useState(initialProfile.name)
   const [color, setColor] = useState(initialProfile.color)
-  const [makePublic, setMakePublic] = useState(false)
+  const [visibility, setVisibility] = useState<RoomVisibility>('private')
   const [manualJoinStarted, setManualJoinStarted] = useState(false)
   const previewButton = useRef<HTMLButtonElement>(null)
   const wasHidden = useRef(hidden)
@@ -71,7 +66,7 @@ export function JoinScreen({ busy, error, errorCode, joinFailed, initialProfile,
     e.preventDefault()
     if (!canJoin) return
     setManualJoinStarted(true)
-    onJoin(roomId, { name: name.trim(), color }, makePublic ? 'public' : 'private')
+    onJoin(roomId, { name: name.trim(), color }, visibility)
   }
 
   // A discovered room is always joined as public (that's what "discovered" —
@@ -159,22 +154,17 @@ export function JoinScreen({ busy, error, errorCode, joinFailed, initialProfile,
           <LanguageSelect />
         </div>
 
-        {/* The shared Switch doesn't forward extra ARIA attributes, so the
-            explanation is attached to a labelled group around it instead. */}
-        <div
-          class="field join-public"
-          role="group"
-          aria-labelledby={PUBLIC_LABEL_ID}
-          aria-describedby={PUBLIC_HINT_ID}
-        >
-          <div class="field-row" style="align-items: center;">
-            <Switch checked={makePublic} onChange={setMakePublic} label={t('join.makePublic')} />
-            <span id={PUBLIC_LABEL_ID} class="field-label" style="text-transform: none; letter-spacing: normal;">
-              {t('join.makePublic')}
-            </span>
-          </div>
-          <span id={PUBLIC_HINT_ID} class="field-hint">{t('join.makePublicHint')}</span>
-        </div>
+        <fieldset class="field join-visibility">
+          <legend class="field-label">{t('join.visibility')}</legend>
+          <label class="join-visibility-option">
+            <input type="radio" name="visibility" value="private" checked={visibility === 'private'} onChange={() => setVisibility('private')} />
+            <span>{t('join.inviteOrRoomId')}</span>
+          </label>
+          <label class="join-visibility-option">
+            <input type="radio" name="visibility" value="public" checked={visibility === 'public'} onChange={() => setVisibility('public')} />
+            <span>{t('join.listedInPublicRooms')}</span>
+          </label>
+        </fieldset>
 
         {errorMessage && (
           <p class="field-error join-error" role="alert">{errorMessage}</p>

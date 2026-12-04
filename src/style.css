@@ -383,6 +383,28 @@ body {
   min-inline-size: 0;
 }
 
+.join-visibility {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.join-visibility legend {
+  padding: 0;
+  margin-block-end: 0.4rem;
+}
+.join-visibility-option {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  text-align: start;
+}
+.join-visibility-option input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--accent-strong);
+}
+
 /* --- Language chips ------------------------------------------------------- */
 
 .lang-select {

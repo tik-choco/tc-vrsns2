@@ -117,10 +117,28 @@ function initialize(search: string) {
 const retryButton = (form: VNode<Props>[], label = t('resume.retry')) =>
   form.find((node) => node.type === 'button' && node.props.children === label)
 
+it('submits the default and selected room visibility to the session', () => {
+  const submit = (form: VNode<Props>[]) => {
+    const onSubmit = form.find((node) => node.type === 'form')!.props.onSubmit as (event: unknown) => void
+    onSubmit({ preventDefault() {} })
+  }
+  const initial = initialize('?room=friend-room')
+  submit(initial)
+  expect(session.join).toHaveBeenNthCalledWith(1, 'friend-room', profile, 'private')
+
+  for (const [index, visibility] of [[2, 'public'], [3, 'private']] as const) {
+    const radio = renderApp().form.find((node) => node.props.type === 'radio' && node.props.value === visibility)!
+    const onChange = radio.props.onChange as () => void
+    onChange()
+    submit(renderApp().form)
+    expect(session.join).toHaveBeenNthCalledWith(index, 'friend-room', profile, visibility)
+  }
+})
+
 it.each(['en', 'ja', 'zh-CN'] as const)('reviews a pasted room invite before joining in %s', (locale) => {
   setLocale(locale)
   const initial = initialize('?room=other-room&debug')
-  const editRoom = initial.find((node) => node.props.id === 'join-room')?.props.oninput as (event: unknown) => void
+  const editRoom = initial.find((node) => node.props.id === 'join-room')?.props.onInput as (event: unknown) => void
   const enterRoom = (value: string) => {
     editRoom({ target: { value } })
     return renderApp().form
@@ -171,7 +189,7 @@ it.each([
   expect(form.find((node) => node.props.role === 'alert')?.props.children).toBe(warning)
   expect(form.find((node) => node.props.id === 'join-room')?.props).toMatchObject({
     value: '',
-    oninput: expect.any(Function),
+    onInput: expect.any(Function),
   })
   expect(form.find((node) => node.props.type === 'submit')?.props.disabled).toBe(true)
 })
@@ -197,7 +215,7 @@ it.each([
   expect(form.some((node) => node.props.role === 'alert')).toBe(false)
   expect(retryButton(form)).toBeUndefined()
 
-  const editRoom = room?.props.oninput as (event: unknown) => void
+  const editRoom = room?.props.onInput as (event: unknown) => void
   editRoom({ target: { value: 'edited-room' } })
   expect(roomGuidance(renderApp().form)).toBe(t('join.roomChoice'))
 })
@@ -224,7 +242,7 @@ it.each([
   renderApp()
   const { form } = renderApp()
   expect(form.find((node) => node.props.role === 'alert')?.props.children).toBe('Connection failed')
-  const editRoom = form.find((node) => node.props.id === 'join-room')?.props.oninput as (event: unknown) => void
+  const editRoom = form.find((node) => node.props.id === 'join-room')?.props.onInput as (event: unknown) => void
   editRoom({ target: { value: 'edited-room' } })
   const retry = retryButton(renderApp().form, label)
   expect(retry?.props).toMatchObject({ type: 'button', disabled: false })
@@ -267,7 +285,7 @@ it.each([
   const nameField = (nodes: VNode<Props>[]) =>
     nodes.find((node) => node.type === 'input' && node.props.maxLength === 40)
   const edit = (field: VNode<Props> | undefined, value: string) => {
-    const onInput = field?.props.oninput as (event: unknown) => void
+    const onInput = field?.props.onInput as (event: unknown) => void
     onInput({ target: { value } })
   }
   const submit = (nodes: VNode<Props>[]) => {
@@ -336,7 +354,7 @@ it('opens the controls preview without joining and preserves the join draft on r
   const room = form.find((node) => node.props.id === 'join-room')
   const name = form.find((node) => node.type === 'input' && node.props.maxLength === 40)
   const edit = (field: VNode<Props> | undefined, value: string) => {
-    const onInput = field?.props.oninput as (event: { target: { value: string } }) => void
+    const onInput = field?.props.onInput as (event: { target: { value: string } }) => void
     onInput({ target: { value } })
   }
   edit(room, 'draft-room')

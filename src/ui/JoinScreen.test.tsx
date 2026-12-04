@@ -1,6 +1,6 @@
 import { isValidElement, toChildArray, type ComponentChildren, type VNode } from 'preact'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { getLocale, setLocale, t, type Locale } from '../i18n'
+import { getLocale, setLocale, t } from '../i18n'
 import { JoinScreen } from './JoinScreen'
 
 vi.mock('preact/hooks', async (importOriginal) => ({
@@ -58,26 +58,26 @@ it.each(['en', 'ja', 'zh-CN'] as const)('describes the room input in %s', (local
   }
 })
 
-const expected: Partial<Record<Locale, string>> = {
-  en: 'On: the room is listed under Public rooms so anyone can find and join it. Off: only people with the room ID or invite link can join.',
-  ja: 'オン：「公開ルーム」一覧に表示され、だれでも見つけて参加できます。オフ：ルームIDか招待リンクを知っている人だけが参加できます。',
-  zh: '开启：房间会显示在“公开房间”列表中，任何人都能找到并加入。关闭：只有知道房间 ID 或邀请链接的人才能加入。',
-}
+it.each([
+  ['en', 'Room visibility', 'Join by invite link or room ID', 'Listed in public rooms'],
+  ['ja', 'ルームの表示設定', '招待リンクまたはルームIDで参加', '公開ルーム一覧に表示'],
+  ['zh-CN', '房间可见性', '通过邀请链接或房间 ID 加入', '在公开房间列表中显示'],
+] as const)('labels both room visibility choices in %s', (locale, legend, privateLabel, publicLabel) => {
+  setLocale(locale)
+  const group = render().find((node) => node.type === 'fieldset')!
+  const nodes = walk(group.props.children)
+  expect(nodes.find((node) => node.type === 'legend')?.props.children).toBe(legend)
 
-for (const [locale, text] of Object.entries(expected) as [Locale, string][]) {
-  it(`explains the public-room switch and links the explanation (${locale})`, () => {
-    setLocale(locale)
-    const nodes = render()
-    const group = nodes.find((node) => node.props.role === 'group' && 'aria-describedby' in node.props)
-    expect(group).toBeDefined()
-
-    const describedBy = group!.props['aria-describedby'] as string
-    const hint = nodes.find((node) => node.props.id === describedBy)
-    expect(hint?.props.children).toBe(text)
-    expect(hint?.props.class).toBe('field-hint')
-
-    const label = nodes.find((node) => node.props.id === group!.props['aria-labelledby'])
-    expect(walk(group!.props.children)).toContain(hint)
-    expect(walk(group!.props.children)).toContain(label)
-  })
-}
+  const choices = nodes.filter((node) => node.type === 'label')
+  expect(choices).toHaveLength(2)
+  for (const [index, value, label] of [[0, 'private', privateLabel], [1, 'public', publicLabel]] as const) {
+    const contents = walk(choices[index].props.children)
+    expect(contents.find((node) => node.type === 'input')?.props).toMatchObject({
+      type: 'radio',
+      name: 'visibility',
+      value,
+      checked: value === 'private',
+    })
+    expect(contents.find((node) => node.type === 'span')?.props.children).toBe(label)
+  }
+})
