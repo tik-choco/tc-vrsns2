@@ -22,6 +22,7 @@ export const zh: Dict = {
   'join.languageLabel': '语言',
   'join.join': '加入',
   'join.connecting': '连接中…',
+  'join.startWithFriend': '创建房间和好友一起玩',
   'join.random': '随机房间',
   'join.recent': '最近',
   'join.roomInvalid': '房间名只能包含字母、数字、连字符和下划线（最多 64 个字符）。',

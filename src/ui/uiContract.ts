@@ -377,6 +377,7 @@ export type GameOverlayProps = {
   // profile + room + session
   onUpdateProfile: (patch: { name?: string; color?: string }) => void
   inviteUrl: string
+  showFriendInvite?: boolean
   onSwitchRoom: (roomId: string) => void
   onLeave: () => void
   // discovery (public room gossip lobby)

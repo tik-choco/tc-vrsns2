@@ -22,6 +22,7 @@ export const ja: Dict = {
   'join.languageLabel': '言語',
   'join.join': '入室',
   'join.connecting': '接続中…',
+  'join.startWithFriend': '友だちと遊ぶルームを作る',
   'join.random': 'ランダムルーム',
   'join.recent': '最近',
   'join.roomInvalid': 'ルーム名は英数字・ハイフン・アンダースコアのみ使えます（最大64文字）。',

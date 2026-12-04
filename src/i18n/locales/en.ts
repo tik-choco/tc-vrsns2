@@ -24,6 +24,7 @@ export const en = {
   'join.languageLabel': 'Language',
   'join.join': 'Join',
   'join.connecting': 'Connecting…',
+  'join.startWithFriend': 'Start a room with a friend',
   'join.random': 'Random room',
   'join.recent': 'Recent',
   'join.roomInvalid': 'Room name may use letters, digits, hyphen and underscore only (max 64).',

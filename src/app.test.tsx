@@ -5,6 +5,7 @@ import { getLocale, setLocale, t } from './i18n'
 import { ControlsPreview } from './ui/ControlsPreview'
 import { GameOverlay } from './ui/GameOverlay'
 import { JoinScreen } from './ui/JoinScreen'
+import { isValidRoomId } from './ui/roomId'
 import { withRoomParam } from './ui/roomUrl'
 
 const { session, resumeJoin, createWorld } = vi.hoisted(() => {
@@ -13,7 +14,7 @@ const { session, resumeJoin, createWorld } = vi.hoisted(() => {
     resumeJoin,
     createWorld: vi.fn(),
     session: {
-      phase: 'idle', error: null as string | null, errorCode: null as string | null, discoveredRooms: [],
+      phase: 'idle', roomId: '', inviteUrl: '', error: null as string | null, errorCode: null as string | null, discoveredRooms: [],
       resumeJoin, cancelResumeJoin: vi.fn(), join: vi.fn(), setInputEnabled: vi.fn(),
     },
   }
@@ -78,6 +79,8 @@ afterEach(() => {
   formHooks.length = 0
   previewHooks.length = 0
   session.phase = 'idle'
+  session.roomId = ''
+  session.inviteUrl = ''
   session.error = null
   session.errorCode = null
   vi.resetAllMocks()
@@ -116,6 +119,43 @@ function initialize(search: string) {
 
 const retryButton = (form: VNode<Props>[], label = t('resume.retry')) =>
   form.find((node) => node.type === 'button' && node.props.children === label)
+
+it.each(['success', 'retry'] as const)('starts a room with a friend from a clean profile (%s)', (outcome) => {
+  setLocale('en')
+  vi.stubGlobal('localStorage', { getItem: () => null, setItem: vi.fn() })
+  session.join.mockImplementation((roomId: string) => {
+    session.phase = 'joined'
+    session.roomId = roomId
+    session.inviteUrl = withRoomParam(roomId)!.toString()
+  })
+  if (outcome === 'retry') {
+    session.join.mockImplementationOnce(() => { session.phase = 'error' })
+  }
+
+  clickButton(initialize(''), 'Start a room with a friend')
+  const [roomId] = session.join.mock.calls[0]
+  expect(isValidRoomId(roomId)).toBe(true)
+  expect(roomId).toMatch(/^[a-km-np-z2-9]{7}$/)
+  expect(session.join).toHaveBeenCalledExactlyOnceWith(roomId, {
+    name: expect.stringMatching(/^Guest /), color: expect.any(String),
+  }, 'private')
+
+  if (outcome === 'retry') {
+    const { app, form } = renderApp()
+    expect(app.some((node) => node.type === GameOverlay)).toBe(false)
+    expect(form.find((node) => node.props.id === 'join-room')?.props.value).toBe(roomId)
+    expect(form.find((node) => node.props.role === 'alert')?.props.children).toBe(t('join.manualRetry'))
+    const submit = form.find((node) => node.type === 'form')!.props.onSubmit as (event: Event) => void
+    submit(new Event('submit'))
+    expect(session.join.mock.calls[1][0]).toBe(roomId)
+  }
+
+  const { app, form } = renderApp()
+  expect(form).toEqual([])
+  const overlay = app.find((node) => node.type === GameOverlay)
+  expect(overlay?.props.showFriendInvite).toBe(true)
+  expect(new URL(overlay?.props.inviteUrl as string).searchParams.get('room')).toBe(roomId)
+})
 
 it('submits the default and selected room visibility to the session', () => {
   const submit = (form: VNode<Props>[]) => {

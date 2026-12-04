@@ -107,7 +107,7 @@ export function GameOverlay(props: GameOverlayProps) {
   // only literal input focus (chatFocused) may freeze them, or they'd be
   // stuck with no visible reason why.
   const [chatLogOpen, setChatLogOpen] = useState(false)
-  const [onboardingOpen, setOnboardingOpen] = useState(shouldShowOnboarding)
+  const [onboardingOpen, setOnboardingOpen] = useState(() => !props.showFriendInvite && shouldShowOnboarding())
   const [movementSignal, setMovementSignal] = useState(0)
   const [viewSignal, setViewSignal] = useState(0)
   // The "Describe it…" dialog (R3), opened from EditToolbar's Behavior
@@ -694,16 +694,24 @@ export function GameOverlay(props: GameOverlayProps) {
         </button>
       </div>
 
-      {props.peerCount === 0 && !roomHintDismissed && (
+      {(props.peerCount === 0 || props.showFriendInvite) && !roomHintDismissed && (
         <div
           class="hud-pill room-empty-hint"
           onKeyDown={(event) => {
             if (event.key === 'Enter') event.stopPropagation()
           }}
         >
-          <span>{t('room.alone')}</span>
+          {props.peerCount === 0 && <span>{t('room.alone')}</span>}
           <CopyInviteButton inviteUrl={props.inviteUrl} label="room.copyInvite" />
-          <button type="button" class="icon-btn" aria-label={t('common.close')} onClick={() => setRoomHintDismissed(true)}>
+          <button
+            type="button"
+            class="icon-btn"
+            aria-label={t('common.close')}
+            onClick={() => {
+              setRoomHintDismissed(true)
+              if (props.showFriendInvite && shouldShowOnboarding()) setOnboardingOpen(true)
+            }}
+          >
             <X size={16} aria-hidden="true" />
           </button>
         </div>

@@ -20,7 +20,7 @@ type Props = {
   initialRoomId: string
   inviteRoomId?: string | null
   discoveredRooms: DiscoveredRoom[]
-  onJoin: (roomId: string, profile: { name: string; color: string }, visibility: RoomVisibility) => void
+  onJoin: (roomId: string, profile: { name: string; color: string }, visibility: RoomVisibility, startWithFriend?: boolean) => void
   onRetryResume?: () => void
   hidden?: boolean
   onPreview?: () => void
@@ -62,20 +62,26 @@ export function JoinScreen({ busy, error, errorCode, joinFailed, initialProfile,
   const nameOk = name.trim().length > 0 && name.trim().length <= 40
   const canJoin = roomOk && nameOk && !busy
 
-  const submit = (e: Event) => {
-    e.preventDefault()
-    if (!canJoin) return
-    setManualJoinStarted(true)
-    onJoin(roomId, { name: name.trim(), color }, visibility)
-  }
-
-  // A discovered room is always joined as public (that's what "discovered" —
-  // i.e. announced — means); it reuses the name/color already filled in above.
-  const joinDiscovered = (id: string) => {
+  const join = (id: string, roomVisibility: RoomVisibility, startWithFriend?: boolean) => {
     if (!nameOk || busy) return
     setManualJoinStarted(true)
-    onJoin(id, { name: name.trim(), color }, 'public')
+    onJoin(id, { name: name.trim(), color }, roomVisibility, startWithFriend)
   }
+
+  const submit = (e: Event) => {
+    e.preventDefault()
+    if (canJoin) join(roomId, visibility)
+  }
+
+  const startRoom = () => {
+    if (!nameOk || busy) return
+    const id = randomRoomId()
+    setRoomInput(id)
+    join(id, visibility, true)
+  }
+
+  // Discovered rooms are already announced as public.
+  const joinDiscovered = (id: string) => join(id, 'public')
 
   const manualFailure = manualJoinStarted && joinFailed
   const errorKeys = manualFailure ? MANUAL_ERROR_KEYS : ERROR_KEYS
@@ -91,6 +97,10 @@ export function JoinScreen({ busy, error, errorCode, joinFailed, initialProfile,
           <p class="join-tagline">{t('app.tagline')}</p>
           <p class="join-tagline">{t('join.activityDescription')}</p>
         </header>
+
+        <button type="button" class="btn btn-primary" disabled={!nameOk || busy} onClick={startRoom}>
+          {t('join.startWithFriend')}
+        </button>
 
         {onPreview && (
           <button type="button" class="btn btn-ghost" disabled={busy} ref={previewButton} onClick={onPreview}>

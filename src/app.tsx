@@ -11,6 +11,7 @@ import { useTranslation } from './i18n'
 
 export function App() {
   const session = useSession()
+  const [friendRoomId, setFriendRoomId] = useState<string | null>(null)
   const [preview, setPreview] = useState(false)
   const { t } = useTranslation()
   const initialProfile = useMemo<PlayerProfile>(() => loadLocalProfile(), [])
@@ -73,7 +74,7 @@ export function App() {
   }, [session])
 
   const handleJoin = useCallback(
-    (roomId: string, input: { name: string; color: string }, visibility: 'public' | 'private') => {
+    (roomId: string, input: { name: string; color: string }, visibility: 'public' | 'private', startWithFriend?: boolean) => {
       // JoinScreen only edits name/color — carry over the stored avatar CID.
       const profile: PlayerProfile = {
         name: input.name,
@@ -83,6 +84,7 @@ export function App() {
       saveLocalProfile(profile)
       saveLastRoomId(roomId)
       setResumeUi('inactive')
+      setFriendRoomId((previous) => startWithFriend || previous === roomId ? roomId : null)
       void session.join(roomId, profile, visibility)
     },
     [initialProfile, session],
@@ -211,8 +213,12 @@ export function App() {
           onScriptUiEvent={session.onScriptUiEvent}
           onUpdateProfile={session.updateProfile}
           inviteUrl={session.inviteUrl}
+          showFriendInvite={friendRoomId === session.roomId}
           onSwitchRoom={(nextRoom) => void session.switchRoom(nextRoom)}
-          onLeave={session.leaveRoom}
+          onLeave={() => {
+            setFriendRoomId(null)
+            session.leaveRoom()
+          }}
           discoveredRooms={session.discoveredRooms}
           roomVisibility={session.roomVisibility}
           onSetRoomVisibility={session.setRoomVisibility}

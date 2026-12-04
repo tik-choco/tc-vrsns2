@@ -51,9 +51,9 @@ function elements(children: ComponentChildren): VNode<ElementProps>[] {
   return toChildArray(children).filter(isValidElement) as VNode<ElementProps>[]
 }
 
-function roomHint(peerCount: number) {
+function roomHint(peerCount: number, showFriendInvite = false) {
   stateIndex = 0
-  const overlay = GameOverlay({ ...session, peerCount } as GameOverlayProps)
+  const overlay = GameOverlay({ ...session, peerCount, showFriendInvite } as GameOverlayProps)
   return elements(overlay.props.children).find((element) => element.props.class === 'hud-pill room-empty-hint')
 }
 
@@ -64,11 +64,13 @@ it('shows the invite hint while alone and hides it when peers join', () => {
   expect(roomHint(2)).toBeUndefined()
 })
 
-it('copies the room invite through the shared copy button', async () => {
+it('keeps the friend invite visible with peers present and copies through the shared button', async () => {
   vi.useFakeTimers()
   const writeText = vi.fn().mockResolvedValue(undefined)
   vi.stubGlobal('navigator', { clipboard: { writeText } })
-  const invite = elements(roomHint(0)?.props.children).find((element) => element.type === CopyInviteButton)
+  const children = elements(roomHint(1, true)?.props.children)
+  expect(children.some((element) => element.type === 'span')).toBe(false)
+  const invite = children.find((element) => element.type === CopyInviteButton)
   expect(invite?.props.inviteUrl).toBe(inviteUrl)
   const button = CopyInviteButton(invite!.props)
   expect(button.props['aria-label']).toBe('Copy invite link')
