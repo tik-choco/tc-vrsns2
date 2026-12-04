@@ -2,6 +2,9 @@ import { isValidElement, toChildArray, type ComponentChildren, type VNode } from
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { App } from './app'
 import { getLocale, setLocale, t } from './i18n'
+import { loadLocalProfile, saveLocalProfile } from './profile/localProfile'
+import type { PlayerProfile } from './shared/types'
+import { AccentColor } from './ui/AccentColor'
 import { ControlsPreview } from './ui/ControlsPreview'
 import { GameOverlay } from './ui/GameOverlay'
 import { JoinScreen } from './ui/JoinScreen'
@@ -15,7 +18,9 @@ const { session, resumeJoin, createWorld } = vi.hoisted(() => {
     createWorld: vi.fn(),
     session: {
       phase: 'idle', roomId: '', inviteUrl: '', error: null as string | null, errorCode: null as string | null, discoveredRooms: [],
+      profile: { name: '', color: '' } as PlayerProfile,
       resumeJoin, cancelResumeJoin: vi.fn(), join: vi.fn(), setInputEnabled: vi.fn(),
+      updateProfile: vi.fn(), equipAvatar: vi.fn(), leaveRoom: vi.fn(),
     },
   }
 })
@@ -107,6 +112,7 @@ function renderApp() {
     VNode<Parameters<typeof JoinScreen>[0]> | undefined
   hooks = formHooks
   hookIndex = 0
+  if (!join) formHooks.length = 0
   const form = join ? walk(JoinScreen(join.props)) : []
   for (const effect of effects.splice(0)) effect()?.()
   return { app, form }
@@ -114,6 +120,7 @@ function renderApp() {
 
 function initialize(search: string) {
   vi.stubGlobal('location', new URL(`https://example.test/app/${search}`))
+  session.profile = loadLocalProfile()
   return renderApp().form
 }
 
@@ -173,6 +180,51 @@ it('submits the default and selected room visibility to the session', () => {
     submit(renderApp().form)
     expect(session.join).toHaveBeenNthCalledWith(index, 'friend-room', profile, visibility)
   }
+})
+
+it.each(['new-avatar', null])('keeps profile edits when joining another room with avatar %j', (avatarCid) => {
+  const startingProfile = { ...profile, avatarCid: 'old-avatar' }
+  const edits = { name: 'Grace', color: '#22d3ee' }
+  saveLocalProfile(startingProfile)
+  session.join.mockImplementation((roomId: string, next: PlayerProfile) => {
+    session.phase = 'joined'
+    session.roomId = roomId
+    session.profile = next
+  })
+  const persistProfile = (next: PlayerProfile) => {
+    session.profile = next
+    saveLocalProfile(next)
+  }
+  session.updateProfile.mockImplementation((patch: Partial<PlayerProfile>) => {
+    persistProfile({ ...session.profile, ...patch })
+  })
+  session.equipAvatar.mockImplementation((cid: string | null) => {
+    const { name, color } = session.profile
+    persistProfile({ name, color, ...(cid ? { avatarCid: cid } : {}) })
+  })
+  session.leaveRoom.mockImplementation(() => { session.phase = 'idle' })
+
+  const submit = (form: VNode<Props>[]) => {
+    const onSubmit = form.find((node) => node.type === 'form')!.props.onSubmit as (event: Event) => void
+    onSubmit(new Event('submit'))
+  }
+  submit(initialize('?room=first-room'))
+  expect(session.join).toHaveBeenCalledExactlyOnceWith('first-room', startingProfile, 'private')
+
+  const overlay = renderApp().app.find((node) => node.type === GameOverlay) as VNode<Parameters<typeof GameOverlay>[0]>
+  overlay.props.onUpdateProfile(edits)
+  overlay.props.onEquipAvatar(avatarCid)
+  overlay.props.onLeave()
+
+  const { form } = renderApp()
+  expect(form.find((node) => node.props.maxLength === 40)?.props.value).toBe(edits.name)
+  expect(form.find((node) => node.type === AccentColor)?.props.value).toBe(edits.color)
+  const editRoom = form.find((node) => node.props.id === 'join-room')!.props.onInput as (event: unknown) => void
+  editRoom({ target: { value: 'next-room' } })
+  submit(renderApp().form)
+  expect(session.join.mock.calls[1]).toStrictEqual([
+    'next-room', { ...edits, ...(avatarCid ? { avatarCid } : {}) }, 'private',
+  ])
 })
 
 it.each(['en', 'ja', 'zh-CN'] as const)('reviews a pasted room invite before joining in %s', (locale) => {

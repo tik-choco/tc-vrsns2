@@ -5,7 +5,7 @@ import { JoinScreen } from './ui/JoinScreen'
 import { ControlsPreview } from './ui/ControlsPreview'
 import { GameOverlay } from './ui/GameOverlay'
 import { isValidRoomId } from './ui/roomId'
-import { loadLastRoomId, loadLocalProfile, saveLastRoomId, saveLocalProfile } from './profile/localProfile'
+import { loadLastRoomId, saveLastRoomId, saveLocalProfile } from './profile/localProfile'
 import { loadResumeState } from './profile/resumeState'
 import { useTranslation } from './i18n'
 
@@ -14,7 +14,6 @@ export function App() {
   const [friendRoomId, setFriendRoomId] = useState<string | null>(null)
   const [preview, setPreview] = useState(false)
   const { t } = useTranslation()
-  const initialProfile = useMemo<PlayerProfile>(() => loadLocalProfile(), [])
 
   const urlRoomId = useMemo(() => new URLSearchParams(location.search).get('room'), [])
   const invalidInvite = urlRoomId !== null && !isValidRoomId(urlRoomId)
@@ -41,9 +40,8 @@ export function App() {
   useEffect(() => {
     if (!resumeRecord || autoResumeStarted.current) return
     autoResumeStarted.current = true
-    void session.resumeJoin(resumeRecord, initialProfile)
-    // Mount-only: resumeRecord/initialProfile are stable (useMemo'd above)
-    // and the autoResumeStarted guard makes re-firing safe either way.
+    void session.resumeJoin(resumeRecord, session.profile)
+    // Mount-only: use the resume record and profile from the initial render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -58,7 +56,7 @@ export function App() {
     retryPending.current = true
     setResumeUi('retrying')
     try {
-      await session.resumeJoin(resumeRecord, initialProfile)
+      await session.resumeJoin(resumeRecord, session.profile)
     } finally {
       retryPending.current = false
     }
@@ -75,11 +73,10 @@ export function App() {
 
   const handleJoin = useCallback(
     (roomId: string, input: { name: string; color: string }, visibility: 'public' | 'private', startWithFriend?: boolean) => {
-      // JoinScreen only edits name/color — carry over the stored avatar CID.
+      const { avatarCid } = session.profile
       const profile: PlayerProfile = {
-        name: input.name,
-        color: input.color,
-        ...(initialProfile.avatarCid ? { avatarCid: initialProfile.avatarCid } : {}),
+        ...input,
+        ...(avatarCid ? { avatarCid } : {}),
       }
       saveLocalProfile(profile)
       saveLastRoomId(roomId)
@@ -87,7 +84,7 @@ export function App() {
       setFriendRoomId((previous) => startWithFriend || previous === roomId ? roomId : null)
       void session.join(roomId, profile, visibility)
     },
-    [initialProfile, session],
+    [session],
   )
 
   const joined = session.phase === 'joined'
@@ -113,7 +110,7 @@ export function App() {
           error={session.error ?? (invalidInvite ? t('join.invalidInvite') : null)}
           errorCode={session.errorCode}
           joinFailed={session.phase === 'error'}
-          initialProfile={initialProfile}
+          initialProfile={session.profile}
           initialRoomId={initialRoomId}
           inviteRoomId={invalidInvite ? null : urlRoomId}
           discoveredRooms={session.discoveredRooms}
