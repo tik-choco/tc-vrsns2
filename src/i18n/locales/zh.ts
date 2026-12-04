@@ -36,6 +36,9 @@ export const zh: Dict = {
   'preview.touch': '拖动摇杆移动，滑动场景调整视角。',
   'join.errorRenderer': '此设备无法显示 3D 内容——WebGL 不可用或已被屏蔽。',
   'join.errorTimeout': '重新连接耗时过长，请重新加入。',
+  'join.manualTimeout': '连接耗时过长，请重新加入。',
+  'join.manualRenderer': '无法启动 3D。请启用 WebGL 或使用支持 WebGL 的浏览器，然后重新加入。',
+  'join.manualRetry': '无法加入房间，请重试。',
 
   // Resume
   'resume.message': '正在重新加入上次的房间「{roomId}」…',

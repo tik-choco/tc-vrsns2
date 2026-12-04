@@ -50,7 +50,7 @@ import { shrinkImageForPlacement } from '../storage/imageResize'
 import { captureMediaThumbnail } from '../world/mediaThumbnail'
 import { extractVrmThumbnail } from '../world/vrmLoader'
 import { RoomSession } from '../net/RoomSession'
-import { OBJECT_NAME_MAX_LEN } from '../net/protocol'
+import { OBJECT_NAME_MAX_LEN, ROOM_ID_RE } from '../net/protocol'
 import { DiscoverySession, type DiscoveredRoom } from '../net/DiscoverySession'
 import { RemoteAudioSink } from './remoteAudio'
 import { vrsnsDebug } from '../lib/debugHook'
@@ -120,7 +120,7 @@ export type SkyboxUploadError = 'tooLarge' | 'invalid'
  * still only has the plain `error` string — this is additive, not a
  * replacement for it.
  */
-export type JoinErrorCode = 'renderer' | 'timeout'
+export type JoinErrorCode = 'renderer' | 'timeout' | 'invalidRoom'
 /** Why the local player's own avatar failed to show (see equipAvatarBytes). Currently the only case: the VRM bytes did not parse. */
 export type AvatarLoadError = 'invalid'
 export type { EditTool }
@@ -1698,6 +1698,7 @@ export function useSession(): SessionApi {
       } catch (e) {
         if (mySeq !== joinSeqRef.current) return // superseded — the newer join owns phase/error now
         setError(e instanceof Error ? e.message : String(e))
+        if (!ROOM_ID_RE.test(nextRoomId)) setErrorCode('invalidRoom')
         setPhase('error')
         activeRoomIdRef.current = ''
         if (vrsnsDebug) vrsnsDebug.phase = 'error'

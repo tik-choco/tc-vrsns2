@@ -12,7 +12,7 @@ const { session, resumeJoin, createWorld } = vi.hoisted(() => {
     resumeJoin,
     createWorld: vi.fn(),
     session: {
-      phase: 'idle', error: null as string | null, errorCode: null, discoveredRooms: [],
+      phase: 'idle', error: null as string | null, errorCode: null as string | null, discoveredRooms: [],
       resumeJoin, cancelResumeJoin: vi.fn(), join: vi.fn(), setInputEnabled: vi.fn(),
     },
   }
@@ -78,6 +78,7 @@ afterEach(() => {
   previewHooks.length = 0
   session.phase = 'idle'
   session.error = null
+  session.errorCode = null
   vi.resetAllMocks()
   setLocale(initialLocale)
   vi.unstubAllGlobals()
@@ -199,6 +200,62 @@ it.each([
   expect(joined.form).toEqual([])
 })
 
+it.each([
+  ['en', 'timeout', 'The connection took too long. Try joining again.'],
+  ['ja', 'timeout', '接続に時間がかかりすぎました。もう一度参加してください。'],
+  ['zh-CN', 'timeout', '连接耗时过长，请重新加入。'],
+  ['en', 'invalidRoom', 'Room name may use letters, digits, hyphen and underscore only (max 64).'],
+  ['en', 'unknown', 'Could not join the room. Try joining again.'],
+  ['ja', 'unknown', 'ルームに参加できませんでした。もう一度参加してください。'],
+  ['zh-CN', 'unknown', '无法加入房间，请重试。'],
+] as const)('recovers from a first manual join failure in %s (%s)', (locale, code, guidance) => {
+  vi.stubGlobal('localStorage', { getItem: () => null, setItem: vi.fn() })
+  setLocale(locale)
+  session.join.mockImplementationOnce(() => {
+    session.phase = 'error'
+    session.error = 'Raw session failure'
+    session.errorCode = code
+  }).mockImplementationOnce(() => {
+    session.phase = 'joining'
+    session.error = null
+    session.errorCode = null
+  })
+
+  const roomField = (nodes: VNode<Props>[]) => nodes.find((node) => node.props.id === 'join-room')
+  const nameField = (nodes: VNode<Props>[]) =>
+    nodes.find((node) => node.type === 'input' && node.props.maxLength === 40)
+  const edit = (field: VNode<Props> | undefined, value: string) => {
+    const onInput = field?.props.oninput as (event: unknown) => void
+    onInput({ target: { value } })
+  }
+  const submit = (nodes: VNode<Props>[]) => {
+    expect(nodes.find((node) => node.props.type === 'submit')?.props.disabled).toBe(false)
+    const onSubmit = nodes.find((node) => node.type === 'form')?.props.onSubmit as (event: unknown) => void
+    onSubmit({ preventDefault() {} })
+  }
+
+  const form = initialize('')
+  edit(roomField(form), 'friend-room')
+  edit(nameField(form), 'Draft Visitor')
+  submit(renderApp().form)
+
+  const failedForm = renderApp().form
+  expect(failedForm.find((node) => node.props.role === 'alert')?.props.children).toBe(guidance)
+  expect(roomField(failedForm)?.props.value).toBe('friend-room')
+  expect(nameField(failedForm)?.props.value).toBe('Draft Visitor')
+  expect(session.join).toHaveBeenCalledOnce()
+  expect(resumeJoin).not.toHaveBeenCalled()
+
+  submit(failedForm)
+  expect(session.join).toHaveBeenCalledTimes(2)
+  expect(session.join).toHaveBeenLastCalledWith(
+    'friend-room', expect.objectContaining({ name: 'Draft Visitor' }), 'private',
+  )
+  const pendingForm = renderApp().form
+  expect(pendingForm.find((node) => node.props.type === 'submit')?.props.disabled).toBe(true)
+  expect(pendingForm.some((node) => node.props.role === 'alert')).toBe(false)
+})
+
 it('keeps the retry hidden after canceling an automatic resume', () => {
   setLocale('en')
   initialize('')
@@ -227,7 +284,7 @@ it('clears the retry when a manual join fails after a failed resume', () => {
   submit({ preventDefault() {} })
   expect(session.join).toHaveBeenCalledOnce()
   const failedForm = renderApp().form
-  expect(failedForm.find((node) => node.props.role === 'alert')?.props.children).toBe('Connection failed')
+  expect(failedForm.find((node) => node.props.role === 'alert')?.props.children).toBe('Could not join the room. Try joining again.')
   expect(retryButton(failedForm)).toBeUndefined()
 })
 

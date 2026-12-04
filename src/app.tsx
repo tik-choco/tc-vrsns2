@@ -110,6 +110,7 @@ export function App() {
           busy={session.phase === 'joining' || resumeUi === 'retrying'}
           error={session.error ?? (invalidInvite ? t('join.invalidInvite') : null)}
           errorCode={session.errorCode}
+          joinFailed={session.phase === 'error'}
           initialProfile={initialProfile}
           initialRoomId={initialRoomId}
           inviteRoomId={invalidInvite ? null : urlRoomId}

@@ -16,6 +16,7 @@ type Props = {
   /** A classified join failure (dead renderer, resume timeout, ...). Takes
    * precedence over the raw `error` string below when set — see ERROR_KEYS. */
   errorCode: JoinErrorCode | null
+  joinFailed?: boolean
   initialProfile: PlayerProfile
   initialRoomId: string
   inviteRoomId?: string | null
@@ -31,17 +32,25 @@ type Props = {
 const ERROR_KEYS: Record<JoinErrorCode, TranslationKey> = {
   renderer: 'join.errorRenderer',
   timeout: 'join.errorTimeout',
+  invalidRoom: 'join.roomInvalid',
+}
+
+const MANUAL_ERROR_KEYS: Record<JoinErrorCode, TranslationKey> = {
+  invalidRoom: 'join.roomInvalid',
+  timeout: 'join.manualTimeout',
+  renderer: 'join.manualRenderer',
 }
 
 const PUBLIC_LABEL_ID = 'join-public-label'
 const PUBLIC_HINT_ID = 'join-public-hint'
 
-export function JoinScreen({ busy, error, errorCode, initialProfile, initialRoomId, inviteRoomId, discoveredRooms, onJoin, onRetryResume, hidden, onPreview }: Props) {
+export function JoinScreen({ busy, error, errorCode, joinFailed, initialProfile, initialRoomId, inviteRoomId, discoveredRooms, onJoin, onRetryResume, hidden, onPreview }: Props) {
   const { t } = useTranslation()
   const [roomId, setRoomId] = useState(initialRoomId)
   const [name, setName] = useState(initialProfile.name)
   const [color, setColor] = useState(initialProfile.color)
   const [makePublic, setMakePublic] = useState(false)
+  const [manualJoinStarted, setManualJoinStarted] = useState(false)
   const previewButton = useRef<HTMLButtonElement>(null)
   const wasHidden = useRef(hidden)
 
@@ -57,6 +66,7 @@ export function JoinScreen({ busy, error, errorCode, initialProfile, initialRoom
   const submit = (e: Event) => {
     e.preventDefault()
     if (!canJoin) return
+    setManualJoinStarted(true)
     onJoin(roomId, { name: name.trim(), color }, makePublic ? 'public' : 'private')
   }
 
@@ -64,8 +74,14 @@ export function JoinScreen({ busy, error, errorCode, initialProfile, initialRoom
   // i.e. announced — means); it reuses the name/color already filled in above.
   const joinDiscovered = (id: string) => {
     if (!nameOk || busy) return
+    setManualJoinStarted(true)
     onJoin(id, { name: name.trim(), color }, 'public')
   }
+
+  const manualFailure = manualJoinStarted && joinFailed
+  const errorKeys = manualFailure ? MANUAL_ERROR_KEYS : ERROR_KEYS
+  const errorKey = errorCode && Object.hasOwn(errorKeys, errorCode) ? errorKeys[errorCode] : null
+  const errorMessage = errorKey ? t(errorKey) : manualFailure ? t('join.manualRetry') : error
 
   return (
     <div class="join-screen" hidden={hidden}>
@@ -157,14 +173,8 @@ export function JoinScreen({ busy, error, errorCode, initialProfile, initialRoom
           <span id={PUBLIC_HINT_ID} class="field-hint">{t('join.makePublicHint')}</span>
         </div>
 
-        {/* A classified errorCode always wins over the raw error string — it
-            is the more specific, localized explanation (dead renderer, resume
-            timeout, ...); the raw string is whatever RoomSession/join reported
-            for everything else, kept as a fallback so no failure goes mute. */}
-        {(errorCode || error) && (
-          <p class="field-error join-error" role="alert">
-            {errorCode ? t(ERROR_KEYS[errorCode]) : error}
-          </p>
+        {errorMessage && (
+          <p class="field-error join-error" role="alert">{errorMessage}</p>
         )}
 
         {onRetryResume && (

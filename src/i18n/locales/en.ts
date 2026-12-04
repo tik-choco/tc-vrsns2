@@ -38,6 +38,9 @@ export const en = {
   'preview.touch': 'Drag the joystick to move. Swipe the scene to look around.',
   'join.errorRenderer': "This device can't display 3D — WebGL is unavailable or blocked.",
   'join.errorTimeout': 'Reconnecting took too long. Try joining again.',
+  'join.manualTimeout': 'The connection took too long. Try joining again.',
+  'join.manualRenderer': '3D could not start. Enable WebGL or use a browser that supports it, then try joining again.',
+  'join.manualRetry': 'Could not join the room. Try joining again.',
 
   // Resume (auto-rejoin the last room on startup)
   'resume.message': 'Resuming your last room "{roomId}"…',

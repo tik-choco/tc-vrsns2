@@ -36,6 +36,9 @@ export const ja: Dict = {
   'preview.touch': 'ジョイスティックをドラッグして移動し、画面をスワイプして視点を操作します。',
   'join.errorRenderer': 'この端末では3Dを表示できません。WebGLが利用できないか、ブロックされています。',
   'join.errorTimeout': '再接続に時間がかかりすぎました。もう一度参加してください。',
+  'join.manualTimeout': '接続に時間がかかりすぎました。もう一度参加してください。',
+  'join.manualRenderer': '3Dを開始できませんでした。WebGLを有効にするか、対応するブラウザーで再度参加してください。',
+  'join.manualRetry': 'ルームに参加できませんでした。もう一度参加してください。',
 
   // Resume（前回のルームへの自動再参加）
   'resume.message': '前回のルーム「{roomId}」に再開中…',
