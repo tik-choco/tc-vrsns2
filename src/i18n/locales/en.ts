@@ -13,6 +13,7 @@ export const en = {
   'join.heading': 'Enter the world',
   'join.roomLabel': 'Room',
   'join.roomPlaceholder': 'lobby',
+  'join.roomChoice': 'Pick a room name, or use your friend’s room name or invite link.',
   'join.roomHint': 'Letters, digits, hyphen and underscore. Up to 64 characters.',
   'join.nameLabel': 'Display name',
   'join.namePlaceholder': 'Your name',

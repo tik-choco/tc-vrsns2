@@ -11,6 +11,7 @@ export const ja: Dict = {
   'join.heading': 'ワールドに入る',
   'join.roomLabel': 'ルーム',
   'join.roomPlaceholder': 'lobby',
+  'join.roomChoice': '好きな部屋名を入力してください。友だちと合流するには、友だちの部屋名か招待リンクを使ってください。',
   'join.roomHint': '英数字・ハイフン・アンダースコアが使えます（最大64文字）。',
   'join.nameLabel': '表示名',
   'join.namePlaceholder': 'あなたの名前',

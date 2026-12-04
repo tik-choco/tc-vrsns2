@@ -65,10 +65,11 @@ export function JoinScreen({ busy, error, errorCode, initialProfile, initialRoom
           <p class="join-tagline">{t('app.tagline')}</p>
         </header>
 
-        <label class="field">
-          <span class="field-label">{t('join.roomLabel')}</span>
+        <div class="field">
+          <label class="field-label" for="join-room">{t('join.roomLabel')}</label>
           <div class="field-row">
             <input
+              id="join-room"
               class="input"
               value={roomId}
               onInput={(e) => setRoomId((e.target as HTMLInputElement).value)}
@@ -76,6 +77,7 @@ export function JoinScreen({ busy, error, errorCode, initialProfile, initialRoom
               maxLength={64}
               autocomplete="off"
               spellcheck={false}
+              aria-describedby="join-room-choice join-room-format"
               aria-invalid={roomId.length > 0 && !roomOk}
             />
             <button
@@ -88,12 +90,13 @@ export function JoinScreen({ busy, error, errorCode, initialProfile, initialRoom
               <span class="btn-text-collapse">{t('join.random')}</span>
             </button>
           </div>
+          <span id="join-room-choice" class="field-hint">{t('join.roomChoice')}</span>
           {roomId.length > 0 && !roomOk ? (
-            <span class="field-error">{t('join.roomInvalid')}</span>
+            <span id="join-room-format" class="field-error">{t('join.roomInvalid')}</span>
           ) : (
-            <span class="field-hint">{t('join.roomHint')}</span>
+            <span id="join-room-format" class="field-hint">{t('join.roomHint')}</span>
           )}
-        </label>
+        </div>
 
         <label class="field">
           <span class="field-label">{t('join.nameLabel')}</span>

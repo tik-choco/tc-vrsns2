@@ -1,6 +1,6 @@
 import { isValidElement, toChildArray, type ComponentChildren, type VNode } from 'preact'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { getLocale, setLocale, type Locale } from '../i18n'
+import { getLocale, setLocale, t, type Locale } from '../i18n'
 import { JoinScreen } from './JoinScreen'
 
 vi.mock('preact/hooks', async (importOriginal) => ({
@@ -25,19 +25,37 @@ function walk(node: ComponentChildren): VNode<Props>[] {
     })
 }
 
-function render() {
+function render(initialRoomId = 'plaza') {
   return walk(
     JoinScreen({
       busy: false,
       error: null,
       errorCode: null,
       initialProfile: { name: 'Ada', color: '#ff0000' } as never,
-      initialRoomId: 'plaza',
+      initialRoomId,
       discoveredRooms: [],
       onJoin: () => {},
     }),
   )
 }
+
+it.each(['en', 'ja', 'zh-CN'] as const)('describes the room input in %s', (locale) => {
+  setLocale(locale)
+  for (const roomId of ['friend-room', 'bad room!']) {
+    const invalid = roomId === 'bad room!'
+    const nodes = render(roomId)
+    const input = nodes.find((node) => node.type === 'input' && node.props.value === roomId)!
+    const descriptions = (input.props['aria-describedby'] as string)
+      .split(' ')
+      .map((id) => nodes.find((node) => node.props.id === id)?.props.children)
+
+    expect(input.props['aria-invalid']).toBe(invalid)
+    expect(descriptions).toEqual([
+      t('join.roomChoice'),
+      t(invalid ? 'join.roomInvalid' : 'join.roomHint'),
+    ])
+  }
+})
 
 const expected: Partial<Record<Locale, string>> = {
   en: 'On: the room is listed under Public rooms so anyone can find and join it. Off: only people with the room ID or invite link can join.',
