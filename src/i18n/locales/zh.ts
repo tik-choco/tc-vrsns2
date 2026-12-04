@@ -29,6 +29,8 @@ export const zh: Dict = {
   'join.makePublicHint': '开启：房间会显示在“公开房间”列表中，任何人都能找到并加入。关闭：只有知道房间 ID 或邀请链接的人才能加入。',
   'preview.open': '试试操作',
   'preview.exit': '返回加入表单',
+  'preview.retry': '重试预览',
+  'preview.error': '无法启动 3D 预览。请重试，如果仍无法启动，可以返回加入表单。',
   'preview.desktop': 'WASD 移动 · 空格键跳跃 · 点击场景后移动鼠标环顾 · Esc 释放鼠标',
   'preview.touch': '拖动摇杆移动，滑动场景调整视角。',
   'join.errorRenderer': '此设备无法显示 3D 内容——WebGL 不可用或已被屏蔽。',

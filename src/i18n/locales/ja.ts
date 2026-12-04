@@ -29,6 +29,8 @@ export const ja: Dict = {
   'join.makePublicHint': 'オン：「公開ルーム」一覧に表示され、だれでも見つけて参加できます。オフ：ルームIDか招待リンクを知っている人だけが参加できます。',
   'preview.open': '操作を試す',
   'preview.exit': '参加フォームに戻る',
+  'preview.retry': 'プレビューを再試行',
+  'preview.error': '3Dプレビューを開始できませんでした。再試行しても開始できない場合は、参加フォームに戻れます。',
   'preview.desktop': 'WASDで移動・スペースでジャンプ・画面をクリックして視点を操作・Escでマウスを解除',
   'preview.touch': 'ジョイスティックをドラッグして移動し、画面をスワイプして視点を操作します。',
   'join.errorRenderer': 'この端末では3Dを表示できません。WebGLが利用できないか、ブロックされています。',

@@ -6,10 +6,11 @@ import { ControlsPreview } from './ui/ControlsPreview'
 import { GameOverlay } from './ui/GameOverlay'
 import { JoinScreen } from './ui/JoinScreen'
 
-const { session, resumeJoin } = vi.hoisted(() => {
+const { session, resumeJoin, createWorld } = vi.hoisted(() => {
   const resumeJoin = vi.fn()
   return {
     resumeJoin,
+    createWorld: vi.fn(),
     session: {
       phase: 'idle', error: null as string | null, errorCode: null, discoveredRooms: [],
       resumeJoin, cancelResumeJoin: vi.fn(), join: vi.fn(), setInputEnabled: vi.fn(),
@@ -19,10 +20,12 @@ const { session, resumeJoin } = vi.hoisted(() => {
 
 vi.mock('./ui/useSession', () => ({ useSession: () => session }))
 vi.mock('./ui/GameOverlay', () => ({ GameOverlay: () => null }))
+vi.mock('./world/World', () => ({ World: function () { return createWorld() } }))
 
 const effects: Array<() => void | (() => void)> = []
 const appHooks: unknown[] = []
 const formHooks: unknown[] = []
+const previewHooks: unknown[] = []
 let hooks = appHooks
 let hookIndex = 0
 
@@ -36,12 +39,19 @@ function useSlot<T>(initialize: () => T) {
 vi.mock('preact/hooks', async (importOriginal) => ({
   ...await importOriginal<typeof import('preact/hooks')>(),
   useCallback: (callback: unknown) => callback,
-  useEffect: (effect: () => void | (() => void)) => effects.push(effect),
+  useEffect: (effect: () => void | (() => void), dependencies?: unknown[]) => {
+    if (hooks === previewHooks && dependencies) {
+      const previous = useSlot<unknown[] | undefined>(() => undefined)
+      if (previous.value && dependencies.every((value, index) => Object.is(value, previous.value?.[index]))) return
+      previous.set(dependencies)
+    }
+    effects.push(effect)
+  },
   useMemo: (factory: () => unknown) => useSlot(factory).value,
   useRef: (current: unknown) => useSlot(() => ({ current })).value,
   useState: (initial: unknown) => {
     const { value, set } = useSlot(() => typeof initial === 'function' ? initial() : initial)
-    return [value, set]
+    return [value, (next: unknown) => set(typeof next === 'function' ? next(value) : next)]
   },
 }))
 
@@ -65,6 +75,7 @@ afterEach(() => {
   effects.length = 0
   appHooks.length = 0
   formHooks.length = 0
+  previewHooks.length = 0
   session.phase = 'idle'
   session.error = null
   vi.resetAllMocks()
@@ -236,3 +247,100 @@ it('opens the controls preview without joining and preserves the join draft on r
   expect(returned.form.find((node) => node.props.id === 'join-room')?.props.value).toBe('draft-room')
   expect(returned.form.find((node) => node.type === 'input' && node.props.maxLength === 40)?.props.value).toBe('Draft Visitor')
 })
+
+it.each([
+  ['en', 'Retry preview', 'Back to join form', 'The 3D preview couldn’t start. Try again, or return to the join form if it still won’t start.'],
+  ['ja', 'プレビューを再試行', '参加フォームに戻る', '3Dプレビューを開始できませんでした。再試行しても開始できない場合は、参加フォームに戻れます。'],
+  ['zh-CN', '重试预览', '返回加入表单', '无法启动 3D 预览。请重试，如果仍无法启动，可以返回加入表单。'],
+] as const)('recovers from a failed controls preview in %s', (locale, retry, exit, error) => {
+  setLocale(locale)
+  const open = openPreview()
+  const failed = mockWorld(true)
+  const recovered = mockWorld(false)
+  createWorld.mockReturnValueOnce(failed).mockReturnValueOnce(recovered)
+  open.render()
+  const failure = open.render()
+  expect(failure.find((node) => node.props.role === 'alert')?.props.children).toBe(error)
+  expect(retryButton(failure, exit)?.props.type).toBe('button')
+  expect(open.exitFocus).toHaveBeenCalledOnce()
+  expect(failed.dispose).toHaveBeenCalledOnce()
+  clickButton(failure, retry)
+  open.render()
+  expect(recovered.start).toHaveBeenCalledOnce()
+  expect(open.canvasFocus).toHaveBeenCalledOnce()
+  expect(open.render().some((node) => node.props.role === 'alert')).toBe(false)
+  open.unmount()
+  expect(recovered.dispose).toHaveBeenCalledOnce()
+  expect(failed.dispose).toHaveBeenCalledOnce()
+})
+
+it('returns to the join form after the controls preview fails again', () => {
+  setLocale('en')
+  const open = openPreview()
+  const first = mockWorld(true)
+  const second = mockWorld(true)
+  createWorld.mockReturnValueOnce(first).mockReturnValueOnce(second)
+  open.render()
+  clickButton(open.render(), 'Retry preview')
+  open.render()
+  const failure = open.render()
+  expect(failure.some((node) => node.props.role === 'alert')).toBe(true)
+  expect(second.dispose).toHaveBeenCalledOnce()
+  expect(open.exitFocus).toHaveBeenCalledTimes(2)
+  expect(open.canvasFocus).not.toHaveBeenCalled()
+  clickButton(failure, 'Back to join form')
+  open.unmount()
+  const returned = renderApp()
+  expect(returned.form[0].props.hidden).toBe(false)
+  expect(returned.app.some((node) => node.type === ControlsPreview)).toBe(false)
+  expect(second.dispose).toHaveBeenCalledOnce()
+})
+
+function clickButton(nodes: VNode<Props>[], label: string) {
+  const button = retryButton(nodes, label)
+  expect(button?.props).toMatchObject({ type: 'button', onClick: expect.any(Function) })
+  expect(button?.props.disabled).toBeFalsy()
+  expect(button?.props.tabIndex).toBeUndefined()
+  const click = button?.props.onClick as () => void
+  click()
+}
+
+function mockWorld(fails: boolean) {
+  return {
+    start: vi.fn(() => { if (fails) throw new Error('Renderer failed') }),
+    dispose: vi.fn(),
+  }
+}
+
+function openPreview() {
+  clickButton(initialize('?room=friend-room'), t('preview.open'))
+  const preview = renderApp().app.find((node) => node.type === ControlsPreview) as
+    VNode<Parameters<typeof ControlsPreview>[0]>
+  const canvasFocus = vi.fn()
+  const exitFocus = vi.fn()
+  const cleanups: Array<() => void> = []
+  return {
+    canvasFocus,
+    exitFocus,
+    render() {
+      hooks = previewHooks
+      hookIndex = 0
+      const nodes = walk(ControlsPreview(preview.props))
+      for (const [node, focus] of [
+        [nodes.find((node) => node.type === 'canvas'), canvasFocus],
+        [retryButton(nodes, t('preview.exit')), exitFocus],
+      ] as const) {
+        const ref = node?.ref as { current: unknown }
+        ref.current = { focus }
+      }
+      for (const effect of effects.splice(0)) {
+        const cleanup = effect()
+        if (cleanup) cleanups.push(cleanup)
+      }
+      return nodes
+    },
+    unmount() {
+      for (const cleanup of cleanups.splice(0)) cleanup()
+    },
+  }
+}

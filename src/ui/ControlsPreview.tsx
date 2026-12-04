@@ -9,19 +9,27 @@ export function ControlsPreview({ onExit }: { onExit: () => void }) {
   const exit = useRef<HTMLButtonElement>(null)
   const world = useRef<World | null>(null)
   const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     if (!canvas.current) return
     try {
       world.current = new World(canvas.current)
       world.current.start()
+      setFailed(false)
       canvas.current.focus()
     } catch {
+      world.current?.dispose()
+      world.current = null
       exit.current?.focus()
       setFailed(true)
+      return
     }
-    return () => world.current?.dispose()
-  }, [])
+    return () => {
+      world.current?.dispose()
+      world.current = null
+    }
+  }, [attempt])
 
   return (
     <>
@@ -30,7 +38,14 @@ export function ControlsPreview({ onExit }: { onExit: () => void }) {
         <button type="button" class="btn btn-ghost" ref={exit} onClick={onExit}>
           {t('preview.exit')}
         </button>
-        {failed ? <p role="alert">{t('join.errorRenderer')}</p> : (
+        {failed ? (
+          <>
+            <button type="button" class="btn" onClick={() => setAttempt((previous) => previous + 1)}>
+              {t('preview.retry')}
+            </button>
+            <p role="alert">{t('preview.error')}</p>
+          </>
+        ) : (
           <>
             <p class="preview-desktop">{t('preview.desktop')}</p>
             <p class="preview-touch">{t('preview.touch')}</p>
