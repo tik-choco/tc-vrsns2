@@ -63,6 +63,7 @@ export function JoinScreen({ busy, error, errorCode, initialProfile, initialRoom
           <div class="join-logo" aria-hidden="true" />
           <h1 class="join-title">{t('app.title')}</h1>
           <p class="join-tagline">{t('app.tagline')}</p>
+          <p class="join-tagline">{t('join.activityDescription')}</p>
         </header>
 
         <div class="field">

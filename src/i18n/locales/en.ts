@@ -8,6 +8,7 @@ export const en = {
   // App / shell
   'app.title': 'TC Space',
   'app.tagline': 'A peer-to-peer metaverse — no servers, just people.',
+  'join.activityDescription': 'Walk around a 3D room and chat with friends.',
 
   // Join screen
   'join.heading': 'Enter the world',

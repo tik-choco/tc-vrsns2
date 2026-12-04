@@ -6,6 +6,7 @@ export const zh: Dict = {
   // App / shell
   'app.title': 'TC Space',
   'app.tagline': '点对点元宇宙——没有服务器，只有人。',
+  'join.activityDescription': '在 3D 房间里走走，和朋友聊天。',
 
   // Join screen
   'join.heading': '进入世界',

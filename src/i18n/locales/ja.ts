@@ -6,6 +6,7 @@ export const ja: Dict = {
   // App / shell
   'app.title': 'TC Space',
   'app.tagline': 'サーバー不要のP2Pメタバース。つながるのは人と人だけ。',
+  'join.activityDescription': '3Dの部屋を歩き回って、友だちとチャットできます。',
 
   // Join screen
   'join.heading': 'ワールドに入る',
