@@ -6,6 +6,7 @@ import { JoinScreen } from './JoinScreen'
 vi.mock('preact/hooks', async (importOriginal) => ({
   ...await importOriginal<typeof import('preact/hooks')>(),
   useEffect: () => {},
+  useRef: (current: unknown) => ({ current }),
   useState: (initial: unknown) => [typeof initial === 'function' ? initial() : initial, () => {}],
 }))
 

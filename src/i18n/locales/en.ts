@@ -29,6 +29,10 @@ export const en = {
   'join.nameRequired': 'Please enter a display name.',
   'join.makePublic': 'Join as a public room',
   'join.makePublicHint': 'On: the room is listed under Public rooms so anyone can find and join it. Off: only people with the room ID or invite link can join.',
+  'preview.open': 'Try the controls',
+  'preview.exit': 'Back to join form',
+  'preview.desktop': 'WASD to move · Space to jump · Click the scene to look around · Esc releases the mouse',
+  'preview.touch': 'Drag the joystick to move. Swipe the scene to look around.',
   'join.errorRenderer': "This device can't display 3D — WebGL is unavailable or blocked.",
   'join.errorTimeout': 'Reconnecting took too long. Try joining again.',
 

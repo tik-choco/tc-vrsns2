@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { PlayerProfile } from './shared/types'
 import { useSession } from './ui/useSession'
 import { JoinScreen } from './ui/JoinScreen'
+import { ControlsPreview } from './ui/ControlsPreview'
 import { GameOverlay } from './ui/GameOverlay'
 import { isValidRoomId } from './ui/roomId'
 import { loadLastRoomId, loadLocalProfile, saveLastRoomId, saveLocalProfile } from './profile/localProfile'
@@ -10,6 +11,7 @@ import { useTranslation } from './i18n'
 
 export function App() {
   const session = useSession()
+  const [preview, setPreview] = useState(false)
   const { t } = useTranslation()
   const initialProfile = useMemo<PlayerProfile>(() => loadLocalProfile(), [])
 
@@ -112,8 +114,19 @@ export function App() {
           initialRoomId={initialRoomId}
           discoveredRooms={session.discoveredRooms}
           onJoin={handleJoin}
+          hidden={preview}
+          onPreview={() => {
+            session.setInputEnabled(false)
+            setPreview(true)
+          }}
           onRetryResume={resumeUi === 'failed' || resumeUi === 'retrying' ? retryResume : undefined}
         />
+      )}
+      {preview && (
+        <ControlsPreview onExit={() => {
+          setPreview(false)
+          session.setInputEnabled(true)
+        }} />
       )}
       {joined && (
         <GameOverlay

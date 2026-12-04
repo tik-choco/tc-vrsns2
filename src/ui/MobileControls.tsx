@@ -4,16 +4,16 @@ import { useTranslation } from '../i18n'
 import type { MicState } from './uiContract'
 
 type Props = {
-  micState: MicState
+  micState?: MicState
   onMove: (x: number, y: number) => void
   onJump: (pressed: boolean) => void
   onSprint: (pressed: boolean) => void
   /** Crouch toggle (R10) — same press/release shape as onJump/onSprint; the controller toggles on the rising edge. */
   onCrouch: (pressed: boolean) => void
   onToggleView: () => void
-  onToggleMic: () => void
-  onOpenMenu: () => void
-  onOpenChat: () => void
+  onToggleMic?: () => void
+  onOpenMenu?: () => void
+  onOpenChat?: () => void
 }
 
 // On-screen controls for touch devices. Hidden on pointer:fine via CSS, so this
@@ -92,6 +92,7 @@ export function MobileControls({
     <div class="mobile-controls">
       <div
         class="joystick"
+        aria-label={t('hud.hintMove')}
         ref={padRef}
         onPointerDown={onPadDown}
         onPointerMove={onPadMove}
@@ -102,22 +103,28 @@ export function MobileControls({
       </div>
 
       <div class="m-meta">
-        <button class="m-btn m-meta-btn" aria-label={t('hud.hintMenu')} onClick={onOpenMenu}>
-          <Menu size={22} aria-hidden="true" />
-        </button>
+        {onOpenMenu && (
+          <button class="m-btn m-meta-btn" aria-label={t('hud.hintMenu')} onClick={onOpenMenu}>
+            <Menu size={22} aria-hidden="true" />
+          </button>
+        )}
         <button class="m-btn m-meta-btn" aria-label={t('hud.hintView')} onClick={onToggleView}>
           <Compass size={22} aria-hidden="true" />
         </button>
-        <button class="m-btn m-meta-btn" aria-label={t('chat.open')} onClick={onOpenChat}>
-          <MessageCircle size={22} aria-hidden="true" />
-        </button>
-        <button
-          class={micOn ? 'm-btn m-meta-btn is-on' : 'm-btn m-meta-btn'}
-          aria-label={micOn ? t('hud.voiceOn') : t('hud.voiceMuted')}
-          onClick={onToggleMic}
-        >
-          {micOn ? <Mic size={22} aria-hidden="true" /> : <MicOff size={22} aria-hidden="true" />}
-        </button>
+        {onOpenChat && (
+          <button class="m-btn m-meta-btn" aria-label={t('chat.open')} onClick={onOpenChat}>
+            <MessageCircle size={22} aria-hidden="true" />
+          </button>
+        )}
+        {onToggleMic && (
+          <button
+            class={micOn ? 'm-btn m-meta-btn is-on' : 'm-btn m-meta-btn'}
+            aria-label={micOn ? t('hud.voiceOn') : t('hud.voiceMuted')}
+            onClick={onToggleMic}
+          >
+            {micOn ? <Mic size={22} aria-hidden="true" /> : <MicOff size={22} aria-hidden="true" />}
+          </button>
+        )}
       </div>
 
       <div class="m-actions">

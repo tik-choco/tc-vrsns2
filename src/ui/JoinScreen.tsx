@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import { Switch } from '@tik-choco/mistai/preact'
 import '@tik-choco/mistai/ui.css'
 import { Shuffle, LogIn } from 'lucide-preact'
@@ -21,6 +21,8 @@ type Props = {
   discoveredRooms: DiscoveredRoom[]
   onJoin: (roomId: string, profile: { name: string; color: string }, visibility: RoomVisibility) => void
   onRetryResume?: () => void
+  hidden?: boolean
+  onPreview?: () => void
 }
 
 // Same pattern as ObjectsPanel's ERROR_KEYS: a classified failure always maps
@@ -33,12 +35,19 @@ const ERROR_KEYS: Record<JoinErrorCode, TranslationKey> = {
 const PUBLIC_LABEL_ID = 'join-public-label'
 const PUBLIC_HINT_ID = 'join-public-hint'
 
-export function JoinScreen({ busy, error, errorCode, initialProfile, initialRoomId, discoveredRooms, onJoin, onRetryResume }: Props) {
+export function JoinScreen({ busy, error, errorCode, initialProfile, initialRoomId, discoveredRooms, onJoin, onRetryResume, hidden, onPreview }: Props) {
   const { t } = useTranslation()
   const [roomId, setRoomId] = useState(initialRoomId)
   const [name, setName] = useState(initialProfile.name)
   const [color, setColor] = useState(initialProfile.color)
   const [makePublic, setMakePublic] = useState(false)
+  const previewButton = useRef<HTMLButtonElement>(null)
+  const wasHidden = useRef(hidden)
+
+  useEffect(() => {
+    if (wasHidden.current && !hidden) previewButton.current?.focus()
+    wasHidden.current = hidden
+  }, [hidden])
 
   const roomOk = isValidRoomId(roomId)
   const nameOk = name.trim().length > 0 && name.trim().length <= 40
@@ -58,7 +67,7 @@ export function JoinScreen({ busy, error, errorCode, initialProfile, initialRoom
   }
 
   return (
-    <div class="join-screen">
+    <div class="join-screen" hidden={hidden}>
       <form class="join-card" onSubmit={submit}>
         <header class="join-brand">
           <div class="join-logo" aria-hidden="true" />
@@ -66,6 +75,12 @@ export function JoinScreen({ busy, error, errorCode, initialProfile, initialRoom
           <p class="join-tagline">{t('app.tagline')}</p>
           <p class="join-tagline">{t('join.activityDescription')}</p>
         </header>
+
+        {onPreview && (
+          <button type="button" class="btn btn-ghost" disabled={busy} ref={previewButton} onClick={onPreview}>
+            {t('preview.open')}
+          </button>
+        )}
 
         <div class="field">
           <label class="field-label" for="join-room">{t('join.roomLabel')}</label>

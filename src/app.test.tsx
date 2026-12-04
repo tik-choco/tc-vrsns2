@@ -2,6 +2,7 @@ import { isValidElement, toChildArray, type ComponentChildren, type VNode } from
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { App } from './app'
 import { getLocale, setLocale, t } from './i18n'
+import { ControlsPreview } from './ui/ControlsPreview'
 import { GameOverlay } from './ui/GameOverlay'
 import { JoinScreen } from './ui/JoinScreen'
 
@@ -11,7 +12,7 @@ const { session, resumeJoin } = vi.hoisted(() => {
     resumeJoin,
     session: {
       phase: 'idle', error: null as string | null, errorCode: null, discoveredRooms: [],
-      resumeJoin, cancelResumeJoin: vi.fn(), join: vi.fn(),
+      resumeJoin, cancelResumeJoin: vi.fn(), join: vi.fn(), setInputEnabled: vi.fn(),
     },
   }
 })
@@ -204,4 +205,34 @@ it('clears the retry when a manual join fails after a failed resume', () => {
   const failedForm = renderApp().form
   expect(failedForm.find((node) => node.props.role === 'alert')?.props.children).toBe('Connection failed')
   expect(retryButton(failedForm)).toBeUndefined()
+})
+
+
+it('opens the controls preview without joining and preserves the join draft on return', () => {
+  const form = initialize('?room=friend-room')
+  const room = form.find((node) => node.props.id === 'join-room')
+  const name = form.find((node) => node.type === 'input' && node.props.maxLength === 40)
+  const edit = (field: VNode<Props> | undefined, value: string) => {
+    const onInput = field?.props.oninput as (event: { target: { value: string } }) => void
+    onInput({ target: { value } })
+  }
+  edit(room, 'draft-room')
+  edit(name, 'Draft Visitor')
+
+  const action = form.find((node) => node.props.children === t('preview.open'))
+  expect(action?.props.type).toBe('button')
+  const open = action?.props.onClick as () => void
+  open()
+  const opened = renderApp()
+  expect(opened.form[0].props.hidden).toBe(true)
+  expect(session.join).not.toHaveBeenCalled()
+  expect(resumeJoin).not.toHaveBeenCalled()
+
+  const preview = opened.app.find((node) => node.type === ControlsPreview)
+  const exit = preview?.props.onExit as () => void
+  exit()
+  const returned = renderApp()
+  expect(returned.form[0].props.hidden).toBe(false)
+  expect(returned.form.find((node) => node.props.id === 'join-room')?.props.value).toBe('draft-room')
+  expect(returned.form.find((node) => node.type === 'input' && node.props.maxLength === 40)?.props.value).toBe('Draft Visitor')
 })

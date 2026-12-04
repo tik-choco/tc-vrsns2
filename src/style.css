@@ -2618,6 +2618,40 @@ body {
   color: var(--accent-strong);
 }
 
+.join-screen[hidden],
+.preview-touch {
+  display: none;
+}
+
+.preview-bar {
+  position: absolute;
+  inset-block-start: calc(var(--sp-4) + var(--sa-t));
+  inset-inline-start: calc(var(--sp-4) + var(--sa-l));
+  max-inline-size: calc(100% - 2 * var(--sp-4) - var(--sa-l) - var(--sa-r));
+  padding: var(--sp-3);
+  border-radius: var(--r-lg);
+  background: var(--glass-1);
+  z-index: 11;
+}
+
+.preview-bar p {
+  margin: var(--sp-2) 0 0;
+}
+
+@media (pointer: coarse) {
+  .preview-bar {
+    margin-inline-end: calc(4.5rem + var(--sa-r));
+  }
+
+  .preview-desktop {
+    display: none;
+  }
+
+  .preview-touch {
+    display: block;
+  }
+}
+
 /* --- Mobile controls (touch only) ---------------------------------------- */
 
 .mobile-controls {
