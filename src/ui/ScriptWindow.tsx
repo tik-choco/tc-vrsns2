@@ -84,29 +84,32 @@ type ViewProps = {
  */
 function ScriptWindowView({ win, project, resolveImage, onUiEvent }: ViewProps) {
   const elRef = useRef<HTMLDivElement | null>(null)
-  const [size, setSize] = useState({ width: 0, height: 0 })
+  const [measurement, setMeasurement] = useState<ResizeObserverEntry | null>(null)
+  const projection = project(win.anchor)
+  const visible = projection?.visible ?? false
 
   useLayoutEffect(() => {
     const el = elRef.current
     if (!el) return
-    const observer = new ResizeObserver((entries) => {
-      const entry = entries[0]
-      if (!entry) return
-      setSize({ width: entry.contentRect.width, height: entry.contentRect.height })
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setMeasurement(entry)
     })
-    observer.observe(el)
+    observer.observe(el, { box: 'border-box' })
     return () => observer.disconnect()
-  }, [])
+  }, [visible])
 
-  const projection = project(win.anchor)
   if (!projection || !projection.visible) return null
 
   const viewportWidth = window.innerWidth
   const viewportHeight = window.innerHeight
+  // Include padding and borders when keeping the whole window on a phone.
+  const phoneBox = viewportWidth <= 640 ? measurement?.borderBoxSize[0] : undefined
+  const width = phoneBox?.inlineSize ?? measurement?.contentRect.width ?? 0
+  const height = phoneBox?.blockSize ?? measurement?.contentRect.height ?? 0
   const anchoredTop =
-    win.anchor.mode === 'object' ? projection.y - size.height : projection.y - size.height / 2
-  const left = clampAxis(projection.x - size.width / 2, size.width, viewportWidth)
-  const top = clampAxis(anchoredTop, size.height, viewportHeight)
+    win.anchor.mode === 'object' ? projection.y - height : projection.y - height / 2
+  const left = clampAxis(projection.x - width / 2, width, viewportWidth)
+  const top = clampAxis(anchoredTop, height, viewportHeight)
 
   return (
     <div ref={elRef} class="script-window" style={{ left: `${left}px`, top: `${top}px` }}>
