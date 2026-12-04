@@ -25,6 +25,7 @@ export const en = {
   'join.roomInvalid': 'Room name may use letters, digits, hyphen and underscore only (max 64).',
   'join.nameRequired': 'Please enter a display name.',
   'join.makePublic': 'Join as a public room',
+  'join.makePublicHint': 'On: the room is listed under Public rooms so anyone can find and join it. Off: only people with the room ID or invite link can join.',
   'join.errorRenderer': "This device can't display 3D — WebGL is unavailable or blocked.",
   'join.errorTimeout': 'Reconnecting took too long. Try joining again.',
 

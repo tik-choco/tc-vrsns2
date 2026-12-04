@@ -29,6 +29,9 @@ const ERROR_KEYS: Record<JoinErrorCode, TranslationKey> = {
   timeout: 'join.errorTimeout',
 }
 
+const PUBLIC_LABEL_ID = 'join-public-label'
+const PUBLIC_HINT_ID = 'join-public-hint'
+
 export function JoinScreen({ busy, error, errorCode, initialProfile, initialRoomId, discoveredRooms, onJoin }: Props) {
   const { t } = useTranslation()
   const [roomId, setRoomId] = useState(initialRoomId)
@@ -114,11 +117,21 @@ export function JoinScreen({ busy, error, errorCode, initialProfile, initialRoom
           <LanguageSelect />
         </div>
 
-        <div class="field-row" style="align-items: center;">
-          <Switch checked={makePublic} onChange={setMakePublic} label={t('join.makePublic')} />
-          <span class="field-label" style="text-transform: none; letter-spacing: normal;">
-            {t('join.makePublic')}
-          </span>
+        {/* The shared Switch doesn't forward extra ARIA attributes, so the
+            explanation is attached to a labelled group around it instead. */}
+        <div
+          class="field join-public"
+          role="group"
+          aria-labelledby={PUBLIC_LABEL_ID}
+          aria-describedby={PUBLIC_HINT_ID}
+        >
+          <div class="field-row" style="align-items: center;">
+            <Switch checked={makePublic} onChange={setMakePublic} label={t('join.makePublic')} />
+            <span id={PUBLIC_LABEL_ID} class="field-label" style="text-transform: none; letter-spacing: normal;">
+              {t('join.makePublic')}
+            </span>
+          </div>
+          <span id={PUBLIC_HINT_ID} class="field-hint">{t('join.makePublicHint')}</span>
         </div>
 
         {/* A classified errorCode always wins over the raw error string — it
