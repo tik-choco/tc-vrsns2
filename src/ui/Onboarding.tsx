@@ -174,15 +174,24 @@ export function Onboarding({ chatFocused, menuOpen, movementSignal, viewSignal, 
         )}
 
         {step === 'chat-open' && (
-          <CoachContent icon={MessageCircle} title={t('onboarding.chatTitle')} body={t('onboarding.chatOpenBody')}>
-            <kbd class="onboarding-wide-key">Enter</kbd>
-            <span class="onboarding-touch-copy">{t('onboarding.chatTouch')}</span>
+          <CoachContent
+            icon={MessageCircle}
+            title={t('onboarding.chatTitle')}
+            body={t(coarsePointer ? 'onboarding.chatTouch' : 'onboarding.chatOpenBody')}
+          >
+            {!coarsePointer && <kbd class="onboarding-wide-key">Enter</kbd>}
           </CoachContent>
         )}
 
         {step === 'chat-close' && (
-          <CoachContent icon={Keyboard} title={t('onboarding.chatReadyTitle')} body={t('onboarding.chatReadyBody')}>
-            <div class="onboarding-key-row"><kbd>Enter</kbd><span>{t('onboarding.send')}</span><kbd>Esc</kbd><span>{t('onboarding.close')}</span></div>
+          <CoachContent
+            icon={coarsePointer ? MessageCircle : Keyboard}
+            title={t('onboarding.chatReadyTitle')}
+            body={t(coarsePointer ? 'onboarding.chatCloseTouch' : 'onboarding.chatReadyBody')}
+          >
+            {!coarsePointer && (
+              <div class="onboarding-key-row"><kbd>Enter</kbd><span>{t('onboarding.send')}</span><kbd>Esc</kbd><span>{t('onboarding.close')}</span></div>
+            )}
           </CoachContent>
         )}
 
@@ -234,7 +243,7 @@ function CoachContent({ icon: Icon, title, body, children }: {
     <div class="onboarding-coach-content">
       <span class="onboarding-coach-icon"><Icon size={22} aria-hidden="true" /></span>
       <div class="onboarding-coach-text"><h2>{title}</h2><p>{body}</p></div>
-      <div class="onboarding-action">{children}</div>
+      {children && <div class="onboarding-action">{children}</div>}
     </div>
   )
 }
