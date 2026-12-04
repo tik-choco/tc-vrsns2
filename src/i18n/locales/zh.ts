@@ -14,6 +14,7 @@ export const zh: Dict = {
   'join.roomPlaceholder': 'lobby',
   'join.roomChoice': '可以自选房间名。要和朋友会合，请输入朋友的房间名或打开邀请链接。',
   'join.roomHint': '可使用字母、数字、连字符和下划线，最多 64 个字符。',
+  'join.inviteDestination': '此邀请链接指向房间「{roomId}」。',
   'join.nameLabel': '昵称',
   'join.namePlaceholder': '你的名字',
   'join.colorLabel': '主题色',

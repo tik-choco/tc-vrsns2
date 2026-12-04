@@ -15,6 +15,7 @@ export const en = {
   'join.roomLabel': 'Room',
   'join.roomPlaceholder': 'lobby',
   'join.roomChoice': 'Pick a room name, or use your friend’s room name or invite link.',
+  'join.inviteDestination': 'This invite is for room {roomId}.',
   'join.roomHint': 'Letters, digits, hyphen and underscore. Up to 64 characters.',
   'join.nameLabel': 'Display name',
   'join.namePlaceholder': 'Your name',

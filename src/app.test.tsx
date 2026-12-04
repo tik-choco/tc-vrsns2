@@ -138,12 +138,25 @@ it.each(['', '?room=resume-room'])('resumes the saved room with search %j', (sea
   expect(resumeJoin).toHaveBeenCalledWith(resume, expect.objectContaining(profile))
 })
 
-it('prefills a valid invite to a different room', () => {
+it.each([
+  ['en', 'This invite is for room friend-room.'],
+  ['ja', 'この招待リンクの参加先は「friend-room」です。'],
+  ['zh-CN', '此邀请链接指向房间「friend-room」。'],
+] as const)('prefills and identifies a valid invite in %s until the room is edited', (locale, destination) => {
+  setLocale(locale)
   const form = initialize('?room=friend-room')
   expect(resumeJoin).not.toHaveBeenCalled()
-  expect(form.find((node) => node.props.id === 'join-room')?.props.value).toBe('friend-room')
+  const room = form.find((node) => node.props.id === 'join-room')
+  const roomGuidance = (nodes: VNode<Props>[]) =>
+    nodes.find((node) => node.props.id === 'join-room-choice')?.props.children
+  expect(room?.props.value).toBe('friend-room')
+  expect(roomGuidance(form)).toBe(destination)
   expect(form.some((node) => node.props.role === 'alert')).toBe(false)
   expect(retryButton(form)).toBeUndefined()
+
+  const editRoom = room?.props.oninput as (event: unknown) => void
+  editRoom({ target: { value: 'edited-room' } })
+  expect(roomGuidance(renderApp().form)).toBe(t('join.roomChoice'))
 })
 
 it.each([

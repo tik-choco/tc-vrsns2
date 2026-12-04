@@ -112,6 +112,7 @@ export function App() {
           errorCode={session.errorCode}
           initialProfile={initialProfile}
           initialRoomId={initialRoomId}
+          inviteRoomId={invalidInvite ? null : urlRoomId}
           discoveredRooms={session.discoveredRooms}
           onJoin={handleJoin}
           hidden={preview}

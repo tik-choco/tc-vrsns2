@@ -18,6 +18,7 @@ type Props = {
   errorCode: JoinErrorCode | null
   initialProfile: PlayerProfile
   initialRoomId: string
+  inviteRoomId?: string | null
   discoveredRooms: DiscoveredRoom[]
   onJoin: (roomId: string, profile: { name: string; color: string }, visibility: RoomVisibility) => void
   onRetryResume?: () => void
@@ -35,7 +36,7 @@ const ERROR_KEYS: Record<JoinErrorCode, TranslationKey> = {
 const PUBLIC_LABEL_ID = 'join-public-label'
 const PUBLIC_HINT_ID = 'join-public-hint'
 
-export function JoinScreen({ busy, error, errorCode, initialProfile, initialRoomId, discoveredRooms, onJoin, onRetryResume, hidden, onPreview }: Props) {
+export function JoinScreen({ busy, error, errorCode, initialProfile, initialRoomId, inviteRoomId, discoveredRooms, onJoin, onRetryResume, hidden, onPreview }: Props) {
   const { t } = useTranslation()
   const [roomId, setRoomId] = useState(initialRoomId)
   const [name, setName] = useState(initialProfile.name)
@@ -107,7 +108,9 @@ export function JoinScreen({ busy, error, errorCode, initialProfile, initialRoom
               <span>{t('join.random')}</span>
             </button>
           </div>
-          <span id="join-room-choice" class="field-hint">{t('join.roomChoice')}</span>
+          <span id="join-room-choice" class="field-hint" style={{ overflowWrap: 'anywhere' }}>
+            {roomId === inviteRoomId ? t('join.inviteDestination', { roomId }) : t('join.roomChoice')}
+          </span>
           {roomId.length > 0 && !roomOk ? (
             <span id="join-room-format" class="field-error">{t('join.roomInvalid')}</span>
           ) : (
