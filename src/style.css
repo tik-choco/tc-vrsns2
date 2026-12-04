@@ -571,6 +571,20 @@ body {
   color: var(--text);
   box-shadow: var(--shadow-md);
 }
+.room-empty-hint {
+  position: absolute;
+  inset-block-start: calc(var(--sa-t) + 4.5rem);
+  inset-inline-start: calc(var(--sa-l) + var(--sp-3));
+  max-inline-size: calc(100% - var(--sa-l) - var(--sa-r) - 2 * var(--sp-3));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  justify-items: start;
+  border-radius: var(--r-lg);
+}
+.room-empty-hint > span {
+  grid-column: 1 / -1;
+}
+
 .peer-pill svg {
   color: var(--text-dim);
 }

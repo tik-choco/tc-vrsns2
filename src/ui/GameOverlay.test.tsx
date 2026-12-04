@@ -1,0 +1,83 @@
+import { isValidElement, toChildArray, type ComponentChildren, type VNode } from 'preact'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { getLocale, setLocale } from '../i18n'
+import { CopyInviteButton } from './CopyInviteButton'
+import { GameOverlay } from './GameOverlay'
+import type { GameOverlayProps } from './uiContract'
+
+vi.mock('preact/hooks', async (importOriginal) => ({
+  ...await importOriginal<typeof import('preact/hooks')>(),
+  useEffect: () => {},
+  useRef: (current: unknown) => ({ current }),
+  useState: (initial: unknown) => {
+    const index = stateIndex++
+    if (!(index in state)) state[index] = typeof initial === 'function' ? initial() : initial
+    return [state[index], (value: unknown) => { state[index] = value }]
+  },
+}))
+
+let stateIndex = 0
+const state: unknown[] = []
+const initialLocale = getLocale()
+
+beforeEach(() => {
+  state.length = 0
+  setLocale('en')
+})
+
+afterEach(() => {
+  setLocale(initialLocale)
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+})
+
+const inviteUrl = 'https://example.test/?room=plaza'
+const session = {
+  inviteUrl,
+  worldPolicy: 'owner',
+  ownPlacedCount: 0,
+  micState: 'off',
+}
+
+type ElementProps = {
+  children?: ComponentChildren
+  class?: string
+  inviteUrl: string
+  label?: 'room.copyInvite'
+  onClick: () => void | Promise<void>
+}
+
+function elements(children: ComponentChildren): VNode<ElementProps>[] {
+  return toChildArray(children).filter(isValidElement) as VNode<ElementProps>[]
+}
+
+function roomHint(peerCount: number) {
+  stateIndex = 0
+  const overlay = GameOverlay({ ...session, peerCount } as GameOverlayProps)
+  return elements(overlay.props.children).find((element) => element.props.class === 'hud-pill room-empty-hint')
+}
+
+it('shows the invite hint while alone and hides it when peers join', () => {
+  const hint = roomHint(0)
+  expect(elements(hint?.props.children)[0]?.props.children).toBe('You’re alone in this room. Invite a friend to join you.')
+  expect(roomHint(1)).toBeUndefined()
+  expect(roomHint(2)).toBeUndefined()
+})
+
+it('copies the room invite through the shared copy button', async () => {
+  vi.useFakeTimers()
+  const writeText = vi.fn().mockResolvedValue(undefined)
+  vi.stubGlobal('navigator', { clipboard: { writeText } })
+  const invite = elements(roomHint(0)?.props.children).find((element) => element.type === CopyInviteButton)
+  expect(invite?.props.inviteUrl).toBe(inviteUrl)
+  const button = CopyInviteButton(invite!.props)
+  expect(button.props['aria-label']).toBe('Copy invite link')
+  await button.props.onClick()
+  expect(writeText).toHaveBeenCalledWith(inviteUrl)
+})
+
+it('keeps the hint dismissed for the room visit', () => {
+  const close = elements(roomHint(0)?.props.children).find((element) => element.type === 'button')
+  close!.props.onClick()
+  expect(roomHint(0)).toBeUndefined()
+})

@@ -1,7 +1,8 @@
 import { useState } from 'preact/hooks'
-import { Copy, Check, Shuffle, ArrowRight } from 'lucide-preact'
+import { Shuffle, ArrowRight } from 'lucide-preact'
 import { useTranslation } from '../../i18n'
 import type { GameOverlayProps } from '../uiContract'
+import { CopyInviteButton } from '../CopyInviteButton'
 import { isValidRoomId, randomRoomId } from '../roomId'
 import { PanelShell } from './PanelShell'
 import { RoomVisibilityToggle } from './DiscoveryPanel'
@@ -21,19 +22,7 @@ export function RoomPanel({
 }: Props) {
   const { t } = useTranslation()
   const [next, setNext] = useState('')
-  const [copied, setCopied] = useState(false)
-
   const nextOk = isValidRoomId(next) && next !== roomId
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(inviteUrl)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1500)
-    } catch {
-      // Clipboard may be blocked (insecure context / permissions) — no-op.
-    }
-  }
 
   const enter = (e: Event) => {
     e.preventDefault()
@@ -54,10 +43,7 @@ export function RoomPanel({
           <span class="field-label">{t('room.inviteUrl')}</span>
           <div class="field-row">
             <input class="input" value={inviteUrl} readOnly onFocus={(e) => (e.target as HTMLInputElement).select()} />
-            <button class="btn btn-ghost btn-icon-text" onClick={copy}>
-              {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-              <span class="btn-text-collapse">{copied ? t('room.copied') : t('room.copy')}</span>
-            </button>
+            <CopyInviteButton inviteUrl={inviteUrl} />
           </div>
         </div>
 

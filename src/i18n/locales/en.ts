@@ -403,6 +403,8 @@ export const en = {
   'room.subtitle': 'Invite others or switch rooms.',
   'room.current': 'Current room',
   'room.inviteUrl': 'Invite link',
+  'room.alone': 'You’re alone in this room. Invite a friend to join you.',
+  'room.copyInvite': 'Copy invite link',
   'room.copy': 'Copy link',
   'room.copied': 'Copied!',
   'room.idLabel': 'Room name',

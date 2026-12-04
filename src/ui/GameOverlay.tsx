@@ -23,6 +23,7 @@ import type { TranslationKey } from '../i18n'
 import { editableObjectCount, type GameOverlayProps } from './uiContract'
 import { BehaviourDialog } from './BehaviourDialog'
 import { ChatPanel } from './ChatPanel'
+import { CopyInviteButton } from './CopyInviteButton'
 import { DropImportOverlay } from './DropImportOverlay'
 import {
   allowedBatchDropActions,
@@ -90,6 +91,7 @@ async function readDroppedWorldManifest(file: File): Promise<WorldManifest | nul
 
 export function GameOverlay(props: GameOverlayProps) {
   const { t } = useTranslation()
+  const [roomHintDismissed, setRoomHintDismissed] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [panel, setPanel] = useState<PanelId | null>(null)
   const [chatFocus, setChatFocus] = useState(0)
@@ -691,6 +693,21 @@ export function GameOverlay(props: GameOverlayProps) {
           <Menu size={20} aria-hidden="true" />
         </button>
       </div>
+
+      {props.peerCount === 0 && !roomHintDismissed && (
+        <div
+          class="hud-pill room-empty-hint"
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') event.stopPropagation()
+          }}
+        >
+          <span>{t('room.alone')}</span>
+          <CopyInviteButton inviteUrl={props.inviteUrl} label="room.copyInvite" />
+          <button type="button" class="icon-btn" aria-label={t('common.close')} onClick={() => setRoomHintDismissed(true)}>
+            <X size={16} aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       {/* Desktop keyboard hints */}
       <div class="controls-hint" aria-hidden="true">
