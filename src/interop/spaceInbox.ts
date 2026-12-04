@@ -121,7 +121,10 @@ const MAX_ITEMS = 50
  * function scan every element even though none of them ever get appended. */
 const MAX_RAW_ITEMS_SCANNED = 250
 
-const SHA256_HEX_RE = /^[0-9a-f]{64}$/i
+/** AES-GCM appends a 16-byte authentication tag to the ciphertext. */
+const AES_GCM_TAG_BYTES = 16
+
+const SHA256_HEX_RE =/^[0-9a-f]{64}$/i
 
 /** A string field that must NOT be silently truncated — cid/key/iv/checksum
  * would just decode to garbage if cut short, which would surface later as a
@@ -324,6 +327,16 @@ async function importItem(
     // full list on every change, so this same item comes back around and
     // gets retried the next time this module is notified.
     console.debug('spaceInbox: transient fetch failure, will retry on next publish', item.id, error)
+    return
+  }
+
+  if (ciphertext.byteLength - AES_GCM_TAG_BYTES > MAX_PLACEABLE_BYTES) {
+    // PERMANENT: AES-GCM ciphertext is exactly plaintext + a 16-byte auth
+    // tag, so this proves the plaintext would exceed the placeable cap
+    // without spending time and memory decrypting and hashing it first (the
+    // declared `size` is only tc-storage's claim — this is authoritative).
+    console.debug('spaceInbox: permanently rejecting oversized item', item.id, ciphertext.byteLength)
+    markImported(item.id)
     return
   }
 
