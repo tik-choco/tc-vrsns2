@@ -88,7 +88,7 @@ export function JoinScreen({ busy, error, errorCode, initialProfile, initialRoom
               title={t('join.random')}
             >
               <Shuffle size={16} aria-hidden="true" />
-              <span class="btn-text-collapse">{t('join.random')}</span>
+              <span>{t('join.random')}</span>
             </button>
           </div>
           <span id="join-room-choice" class="field-hint">{t('join.roomChoice')}</span>
