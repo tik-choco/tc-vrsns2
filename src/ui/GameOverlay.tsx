@@ -93,7 +93,7 @@ export function GameOverlay(props: GameOverlayProps) {
   const { t } = useTranslation()
   const [roomHintDismissed, setRoomHintDismissed] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [panel, setPanel] = useState<PanelId | null>(null)
+  const [panel, setPanel] = useState<PanelId | 'room-invite' | null>(null)
   const [chatFocus, setChatFocus] = useState(0)
   const [chatFocused, setChatFocused] = useState(false)
   // The persistent tc-chat-style history panel (R7). Lifted up here — rather
@@ -357,7 +357,7 @@ export function GameOverlay(props: GameOverlayProps) {
     )
   }, [menuOpen, panel, chatFocused, describeOpen, graphEditorOpen, npcDialogueOpen, dropImport])
 
-  const openPanel = (id: PanelId) => {
+  const openPanel = (id: PanelId | 'room-invite') => {
     setPanel(id)
     setMenuOpen(false)
   }
@@ -702,7 +702,11 @@ export function GameOverlay(props: GameOverlayProps) {
           }}
         >
           {props.peerCount === 0 && <span>{t('room.alone')}</span>}
-          <CopyInviteButton inviteUrl={props.inviteUrl} label="room.copyInvite" />
+          <CopyInviteButton
+            inviteUrl={props.inviteUrl}
+            label="room.copyInvite"
+            onSelectInvite={() => openPanel('room-invite')}
+          />
           <button
             type="button"
             class="icon-btn"
@@ -937,7 +941,9 @@ export function GameOverlay(props: GameOverlayProps) {
       {panel === 'world' && <WorldPanel {...props} onClose={closePanel} />}
       {panel === 'objects' && <ObjectsPanel {...props} onClose={closePanel} />}
       {panel === 'characters' && <CharactersPanel {...props} onClose={closePanel} />}
-      {panel === 'room' && <RoomPanel {...props} onClose={closePanel} />}
+      {(panel === 'room' || panel === 'room-invite') && (
+        <RoomPanel {...props} focusInvite={panel === 'room-invite'} onClose={closePanel} />
+      )}
       {panel === 'discover' && <DiscoveryPanel {...props} onClose={closePanel} />}
       <AiPanel active={panel === 'ai'} onClose={closePanel} />
       {panel === 'settings' && <SettingsPanel {...props} onClose={closePanel} onStartOnboarding={startOnboarding} />}

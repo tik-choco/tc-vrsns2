@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks'
+import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { Shuffle, ArrowRight } from 'lucide-preact'
 import { useTranslation } from '../../i18n'
 import type { GameOverlayProps } from '../uiContract'
@@ -10,7 +10,7 @@ import { RoomVisibilityToggle } from './DiscoveryPanel'
 type Props = Pick<
   GameOverlayProps,
   'roomId' | 'inviteUrl' | 'onSwitchRoom' | 'roomVisibility' | 'onSetRoomVisibility'
-> & { onClose: () => void }
+> & { focusInvite?: boolean; onClose: () => void }
 
 export function RoomPanel({
   roomId,
@@ -18,11 +18,22 @@ export function RoomPanel({
   onSwitchRoom,
   roomVisibility,
   onSetRoomVisibility,
+  focusInvite,
   onClose,
 }: Props) {
   const { t } = useTranslation()
   const [next, setNext] = useState('')
+  const inviteInput = useRef<HTMLInputElement>(null)
   const nextOk = isValidRoomId(next) && next !== roomId
+
+  useLayoutEffect(() => {
+    if (focusInvite) inviteInput.current?.focus()
+  }, [focusInvite])
+
+  const selectInvite = () => {
+    inviteInput.current?.focus()
+    inviteInput.current?.select()
+  }
 
   const enter = (e: Event) => {
     e.preventDefault()
@@ -42,8 +53,15 @@ export function RoomPanel({
         <div class="room-field">
           <span class="field-label">{t('room.inviteUrl')}</span>
           <div class="field-row">
-            <input class="input" value={inviteUrl} readOnly onFocus={(e) => (e.target as HTMLInputElement).select()} />
-            <CopyInviteButton inviteUrl={inviteUrl} />
+            <input
+              ref={inviteInput}
+              class="input"
+              value={inviteUrl}
+              readOnly
+              aria-label={t('room.inviteUrl')}
+              onFocus={(e) => e.currentTarget.select()}
+            />
+            <CopyInviteButton inviteUrl={inviteUrl} onSelectInvite={selectInvite} />
           </div>
         </div>
 

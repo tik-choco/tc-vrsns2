@@ -44,6 +44,7 @@ type ElementProps = {
   class?: string
   inviteUrl: string
   label?: 'room.copyInvite'
+  onSelectInvite: () => void
   onClick: () => void | Promise<void>
 }
 
@@ -72,10 +73,31 @@ it('keeps the friend invite visible with peers present and copies through the sh
   expect(children.some((element) => element.type === 'span')).toBe(false)
   const invite = children.find((element) => element.type === CopyInviteButton)
   expect(invite?.props.inviteUrl).toBe(inviteUrl)
+  const buttonStateIndex = stateIndex
   const button = CopyInviteButton(invite!.props)
   expect(button.props['aria-label']).toBe('Copy invite link')
   await button.props.onClick()
   expect(writeText).toHaveBeenCalledWith(inviteUrl)
+  stateIndex = buttonStateIndex
+  expect(CopyInviteButton(invite!.props).props['aria-label']).toBe('Copied!')
+})
+
+it.each(['rejected', 'unavailable'])('replaces copying when clipboard access is %s', async (access) => {
+  const writeText = vi.fn().mockRejectedValue(new Error('Clipboard permission denied'))
+  vi.stubGlobal('navigator', access === 'rejected' ? { clipboard: { writeText } } : {})
+  const onSelectInvite = vi.fn()
+  const props = { inviteUrl, onSelectInvite }
+
+  stateIndex = 0
+  await CopyInviteButton(props).props.onClick()
+  expect(onSelectInvite).not.toHaveBeenCalled()
+
+  stateIndex = 0
+  const fallback = CopyInviteButton(props)
+  expect(fallback.props['aria-label']).toBe('Select invite link')
+  fallback.props.onClick()
+  expect(onSelectInvite).toHaveBeenCalledOnce()
+  expect(writeText).toHaveBeenCalledTimes(access === 'rejected' ? 1 : 0)
 })
 
 it('keeps the hint dismissed for the room visit', () => {

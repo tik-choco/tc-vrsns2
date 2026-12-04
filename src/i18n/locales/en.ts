@@ -425,6 +425,7 @@ export const en = {
   'room.inviteUrl': 'Invite link',
   'room.alone': 'You’re alone in this room. Invite a friend to join you.',
   'room.copyInvite': 'Copy invite link',
+  'room.selectInvite': 'Select invite link',
   'room.copy': 'Copy link',
   'room.copied': 'Copied!',
   'room.idLabel': 'Room name',

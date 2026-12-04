@@ -1,16 +1,19 @@
 import { useState } from 'preact/hooks'
-import { Check, Copy } from 'lucide-preact'
+import { Check, Copy, TextSelect } from 'lucide-preact'
 import { useTranslation } from '../i18n'
 
 export function CopyInviteButton({
   inviteUrl,
   label = 'room.copy',
+  onSelectInvite,
 }: {
   inviteUrl: string
   label?: 'room.copy' | 'room.copyInvite'
+  onSelectInvite: () => void
 }) {
   const { t } = useTranslation()
   const [copied, setCopied] = useState(false)
+  const [clipboardFailed, setClipboardFailed] = useState(false)
 
   const copy = async () => {
     try {
@@ -18,15 +21,16 @@ export function CopyInviteButton({
       setCopied(true)
       setTimeout(() => setCopied(false), 1500)
     } catch {
-      // Clipboard may be blocked (insecure context / permissions).
+      setClipboardFailed(true)
     }
   }
 
-  const text = t(copied ? 'room.copied' : label)
+  const text = t(clipboardFailed ? 'room.selectInvite' : copied ? 'room.copied' : label)
+  const Icon = clipboardFailed ? TextSelect : copied ? Check : Copy
   return (
-    <button type="button" class="btn btn-ghost btn-icon-text" onClick={copy} aria-label={text}>
-      {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-      <span class={label === 'room.copy' ? 'btn-text-collapse' : undefined}>{text}</span>
+    <button type="button" class="btn btn-ghost btn-icon-text" onClick={clipboardFailed ? onSelectInvite : copy} aria-label={text}>
+      <Icon size={16} aria-hidden="true" />
+      <span class={label === 'room.copy' && !clipboardFailed ? 'btn-text-collapse' : undefined}>{text}</span>
     </button>
   )
 }

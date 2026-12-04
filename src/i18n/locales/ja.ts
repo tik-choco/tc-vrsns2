@@ -413,6 +413,7 @@ export const ja: Dict = {
   'room.inviteUrl': '招待リンク',
   'room.alone': 'このルームにはあなた一人です。友だちを招待しましょう。',
   'room.copyInvite': '招待リンクをコピー',
+  'room.selectInvite': '招待リンクを選択',
   'room.copy': 'リンクをコピー',
   'room.copied': 'コピーしました！',
   'room.idLabel': 'ルーム名',

@@ -406,6 +406,7 @@ export const zh: Dict = {
   'room.inviteUrl': '邀请链接',
   'room.alone': '房间里现在只有你。邀请好友加入吧。',
   'room.copyInvite': '复制邀请链接',
+  'room.selectInvite': '选择邀请链接',
   'room.copy': '复制链接',
   'room.copied': '已复制！',
   'room.idLabel': '房间名',
