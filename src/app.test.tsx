@@ -5,6 +5,7 @@ import { getLocale, setLocale, t } from './i18n'
 import { ControlsPreview } from './ui/ControlsPreview'
 import { GameOverlay } from './ui/GameOverlay'
 import { JoinScreen } from './ui/JoinScreen'
+import { withRoomParam } from './ui/roomUrl'
 
 const { session, resumeJoin, createWorld } = vi.hoisted(() => {
   const resumeJoin = vi.fn()
@@ -109,12 +110,53 @@ function renderApp() {
 }
 
 function initialize(search: string) {
-  vi.stubGlobal('location', { search })
+  vi.stubGlobal('location', new URL(`https://example.test/app/${search}`))
   return renderApp().form
 }
 
 const retryButton = (form: VNode<Props>[], label = t('resume.retry')) =>
   form.find((node) => node.type === 'button' && node.props.children === label)
+
+it.each(['en', 'ja', 'zh-CN'] as const)('reviews a pasted room invite before joining in %s', (locale) => {
+  setLocale(locale)
+  const initial = initialize('?room=other-room&debug')
+  const editRoom = initial.find((node) => node.props.id === 'join-room')?.props.oninput as (event: unknown) => void
+  const enterRoom = (value: string) => {
+    editRoom({ target: { value } })
+    return renderApp().form
+  }
+  const submit = (form: VNode<Props>[]) => {
+    const onSubmit = form.find((node) => node.type === 'form')?.props.onSubmit as (event: unknown) => void
+    onSubmit({ preventDefault() {} })
+  }
+
+  for (const invalid of [
+    'https://[',
+    withRoomParam('bad room')!.href,
+    'https://example.test/app/',
+    'https://example.test/another-app/?room=friend-room',
+    'https://unrelated.test/app/?room=friend-room',
+  ]) {
+    const form = enterRoom(invalid)
+    expect(form.find((node) => node.props.id === 'join-room-format')?.props.children)
+      .toBe(t('join.pastedInviteInvalid'))
+    expect(form.find((node) => node.props.type === 'submit')?.props.disabled).toBe(true)
+    submit(form)
+    expect(session.join).not.toHaveBeenCalled()
+  }
+
+  const roomId = 'a'.repeat(64)
+  const form = enterRoom(withRoomParam(roomId)!.href)
+  expect(form.find((node) => node.props.id === 'join-room-choice')?.props.children)
+    .toBe(t('join.inviteDestination', { roomId }))
+  expect(form.find((node) => node.props.type === 'submit')?.props.disabled).toBe(false)
+  expect(session.join).not.toHaveBeenCalled()
+  submit(form)
+  expect(session.join).toHaveBeenCalledExactlyOnceWith(roomId, profile, 'private')
+
+  submit(enterRoom('plain-room'))
+  expect(session.join).toHaveBeenLastCalledWith('plain-room', profile, 'private')
+})
 
 it.each([
   ['en', 'This invite link contains an invalid room ID. Enter a valid room ID to join.'],

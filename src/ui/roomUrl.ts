@@ -1,3 +1,5 @@
+import { isValidRoomId } from './roomId'
+
 // Shared room-URL construction, used both for the copyable invite link
 // (computeInviteUrl in useSession.ts) and for keeping the address bar itself
 // in sync with the currently-joined room (history.replaceState). Keeping the
@@ -18,6 +20,19 @@ export function withRoomParam(roomId: string): URL | null {
   url.searchParams.set('room', roomId)
   url.hash = ''
   return url
+}
+
+export function roomIdFromInvite(value: string): string | null {
+  if (typeof location === 'undefined') return null
+  let url: URL
+  try {
+    url = new URL(value)
+  } catch {
+    return null
+  }
+  if (url.protocol !== location.protocol || url.origin !== location.origin || url.pathname !== location.pathname) return null
+  const roomId = url.searchParams.get('room')
+  return roomId !== null && isValidRoomId(roomId) ? roomId : null
 }
 
 /**

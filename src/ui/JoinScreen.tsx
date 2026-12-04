@@ -5,6 +5,7 @@ import { Shuffle, LogIn } from 'lucide-preact'
 import type { PlayerProfile } from '../shared/types'
 import { useTranslation, type TranslationKey } from '../i18n'
 import { isValidRoomId, randomRoomId } from './roomId'
+import { roomIdFromInvite } from './roomUrl'
 import { LanguageSelect } from './LanguageSelect'
 import { AccentColor } from './AccentColor'
 import type { DiscoveredRoom, RoomVisibility } from './uiContract'
@@ -46,7 +47,7 @@ const PUBLIC_HINT_ID = 'join-public-hint'
 
 export function JoinScreen({ busy, error, errorCode, joinFailed, initialProfile, initialRoomId, inviteRoomId, discoveredRooms, onJoin, onRetryResume, hidden, onPreview }: Props) {
   const { t } = useTranslation()
-  const [roomId, setRoomId] = useState(initialRoomId)
+  const [roomInput, setRoomInput] = useState(initialRoomId)
   const [name, setName] = useState(initialProfile.name)
   const [color, setColor] = useState(initialProfile.color)
   const [makePublic, setMakePublic] = useState(false)
@@ -59,6 +60,9 @@ export function JoinScreen({ busy, error, errorCode, joinFailed, initialProfile,
     wasHidden.current = hidden
   }, [hidden])
 
+  const looksLikeLink = /[:/?#]/.test(roomInput)
+  const pastedRoomId = looksLikeLink ? roomIdFromInvite(roomInput) : null
+  const roomId = pastedRoomId ?? roomInput
   const roomOk = isValidRoomId(roomId)
   const nameOk = name.trim().length > 0 && name.trim().length <= 40
   const canJoin = roomOk && nameOk && !busy
@@ -105,19 +109,18 @@ export function JoinScreen({ busy, error, errorCode, joinFailed, initialProfile,
             <input
               id="join-room"
               class="input"
-              value={roomId}
-              onInput={(e) => setRoomId((e.target as HTMLInputElement).value)}
+              value={roomInput}
+              onInput={(e) => setRoomInput((e.target as HTMLInputElement).value)}
               placeholder={t('join.roomPlaceholder')}
-              maxLength={64}
               autocomplete="off"
               spellcheck={false}
-              aria-describedby="join-room-choice join-room-format"
+              aria-describedby={pastedRoomId ? 'join-room-choice' : 'join-room-choice join-room-format'}
               aria-invalid={roomId.length > 0 && !roomOk}
             />
             <button
               type="button"
               class="btn btn-ghost btn-icon-text"
-              onClick={() => setRoomId(randomRoomId())}
+              onClick={() => setRoomInput(randomRoomId())}
               title={t('join.random')}
             >
               <Shuffle size={16} aria-hidden="true" />
@@ -125,11 +128,11 @@ export function JoinScreen({ busy, error, errorCode, joinFailed, initialProfile,
             </button>
           </div>
           <span id="join-room-choice" class="field-hint" style={{ overflowWrap: 'anywhere' }}>
-            {roomId === inviteRoomId ? t('join.inviteDestination', { roomId }) : t('join.roomChoice')}
+            {pastedRoomId || roomId === inviteRoomId ? t('join.inviteDestination', { roomId }) : t('join.roomChoice')}
           </span>
           {roomId.length > 0 && !roomOk ? (
-            <span id="join-room-format" class="field-error">{t('join.roomInvalid')}</span>
-          ) : (
+            <span id="join-room-format" class="field-error">{t(looksLikeLink ? 'join.pastedInviteInvalid' : 'join.roomInvalid')}</span>
+          ) : !pastedRoomId && (
             <span id="join-room-format" class="field-hint">{t('join.roomHint')}</span>
           )}
         </div>
