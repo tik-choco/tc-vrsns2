@@ -25,6 +25,7 @@ export const en = {
   'join.random': 'Random room',
   'join.recent': 'Recent',
   'join.roomInvalid': 'Room name may use letters, digits, hyphen and underscore only (max 64).',
+  'join.invalidInvite': 'This invite link contains an invalid room ID. Enter a valid room ID to join.',
   'join.nameRequired': 'Please enter a display name.',
   'join.makePublic': 'Join as a public room',
   'join.makePublicHint': 'On: the room is listed under Public rooms so anyone can find and join it. Off: only people with the room ID or invite link can join.',

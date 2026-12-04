@@ -23,6 +23,7 @@ export const ja: Dict = {
   'join.random': 'ランダムルーム',
   'join.recent': '最近',
   'join.roomInvalid': 'ルーム名は英数字・ハイフン・アンダースコアのみ使えます（最大64文字）。',
+  'join.invalidInvite': '招待リンクのルームIDが無効です。参加するには有効なルームIDを入力してください。',
   'join.nameRequired': '表示名を入力してください。',
   'join.makePublic': '公開ルームとして参加',
   'join.makePublicHint': 'オン：「公開ルーム」一覧に表示され、だれでも見つけて参加できます。オフ：ルームIDか招待リンクを知っている人だけが参加できます。',

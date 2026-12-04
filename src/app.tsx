@@ -13,44 +13,19 @@ export function App() {
   const { t } = useTranslation()
   const initialProfile = useMemo<PlayerProfile>(() => loadLocalProfile(), [])
 
-  // A ?room=<id> deep link (invite URL) prefills JoinScreen. It normally also
-  // suppresses auto-resume, because an explicit invite link means the user
-  // chose THIS join, not "continue where I left off".
-  const urlRoomId = useMemo(() => {
-    try {
-      const fromUrl = new URLSearchParams(location.search).get('room')
-      if (fromUrl && isValidRoomId(fromUrl)) return fromUrl
-    } catch {
-      // Malformed URL — fall back to the stored room.
-    }
-    return null
-  }, [])
-
+  const urlRoomId = useMemo(() => new URLSearchParams(location.search).get('room'), [])
+  const invalidInvite = urlRoomId !== null && !isValidRoomId(urlRoomId)
   const storedResume = useMemo(() => loadResumeState(), [])
 
-  // ...but "any ?room= is a deep link" was too broad, and silently disabled
-  // auto-resume for every real reload. useSession syncs the address bar to
-  // ?room=<current room> on each successful join (see roomUrl.ts), so once
-  // you have joined anything, this tab's URL is byte-identical to a pasted
-  // invite link — and pressing F5 preserves it, unlike a fresh navigation to
-  // the bare origin. The resume record was therefore never even consulted on
-  // the one path it exists for.
-  //
-  // So the discriminator isn't "is there a ?room=" but "does it name a
-  // DIFFERENT room than the one we were in". A different room is a genuine
-  // invite and still wins outright, exactly as before. The same room is our
-  // own address-bar echo (or an invite back to where you already were, which
-  // wants the same outcome anyway) and resumes — restoring the saved world
-  // and pose instead of dumping the user on a prefilled form.
-  const resumeRecord = useMemo(() => {
-    if (!storedResume) return null
-    if (urlRoomId && urlRoomId !== storedResume.roomId) return null
-    return storedResume
-  }, [urlRoomId, storedResume])
+  // Successful joins sync the room to the URL, so reloading the same room
+  // should still resume. A different room or malformed invite skips resume.
+  const resumeRecord = !invalidInvite && (urlRoomId === null || urlRoomId === storedResume?.roomId)
+    ? storedResume
+    : null
 
   const initialRoomId = useMemo(
-    () => urlRoomId ?? resumeRecord?.roomId ?? loadLastRoomId(),
-    [urlRoomId, resumeRecord],
+    () => invalidInvite ? '' : urlRoomId ?? resumeRecord?.roomId ?? loadLastRoomId(),
+    [invalidInvite, urlRoomId, resumeRecord],
   )
 
   // 'active' shows the resume overlay in place of JoinScreen while the
@@ -128,7 +103,7 @@ export function App() {
       {!joined && !showResume && (
         <JoinScreen
           busy={session.phase === 'joining'}
-          error={session.error}
+          error={session.error ?? (invalidInvite ? t('join.invalidInvite') : null)}
           errorCode={session.errorCode}
           initialProfile={initialProfile}
           initialRoomId={initialRoomId}

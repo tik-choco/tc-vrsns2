@@ -23,6 +23,7 @@ export const zh: Dict = {
   'join.random': '随机房间',
   'join.recent': '最近',
   'join.roomInvalid': '房间名只能包含字母、数字、连字符和下划线（最多 64 个字符）。',
+  'join.invalidInvite': '此邀请链接中的房间 ID 无效。请输入有效的房间 ID 以加入。',
   'join.nameRequired': '请输入昵称。',
   'join.makePublic': '以公开房间加入',
   'join.makePublicHint': '开启：房间会显示在“公开房间”列表中，任何人都能找到并加入。关闭：只有知道房间 ID 或邀请链接的人才能加入。',
