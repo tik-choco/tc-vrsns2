@@ -1,24 +1,47 @@
 import { isValidElement, toChildArray, type ComponentChildren, type VNode } from 'preact'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { App } from './app'
-import { getLocale, setLocale } from './i18n'
+import { getLocale, setLocale, t } from './i18n'
+import { GameOverlay } from './ui/GameOverlay'
 import { JoinScreen } from './ui/JoinScreen'
 
-const { resumeJoin } = vi.hoisted(() => ({ resumeJoin: vi.fn() }))
+const { session, resumeJoin } = vi.hoisted(() => {
+  const resumeJoin = vi.fn()
+  return {
+    resumeJoin,
+    session: {
+      phase: 'idle', error: null as string | null, errorCode: null, discoveredRooms: [],
+      resumeJoin, cancelResumeJoin: vi.fn(), join: vi.fn(),
+    },
+  }
+})
 
-vi.mock('./ui/useSession', () => ({
-  useSession: () => ({ phase: 'idle', error: null, errorCode: null, discoveredRooms: [], resumeJoin }),
-}))
+vi.mock('./ui/useSession', () => ({ useSession: () => session }))
 vi.mock('./ui/GameOverlay', () => ({ GameOverlay: () => null }))
 
 const effects: Array<() => void | (() => void)> = []
+const appHooks: unknown[] = []
+const formHooks: unknown[] = []
+let hooks = appHooks
+let hookIndex = 0
+
+function useSlot<T>(initialize: () => T) {
+  const slots = hooks
+  const index = hookIndex++
+  if (!(index in slots)) slots[index] = initialize()
+  return { value: slots[index] as T, set: (value: T) => { slots[index] = value } }
+}
+
 vi.mock('preact/hooks', async (importOriginal) => ({
   ...await importOriginal<typeof import('preact/hooks')>(),
   useCallback: (callback: unknown) => callback,
   useEffect: (effect: () => void | (() => void)) => effects.push(effect),
-  useMemo: (factory: () => unknown) => factory(),
-  useRef: (current: unknown) => ({ current }),
-  useState: (initial: unknown) => [typeof initial === 'function' ? initial() : initial, () => {}],
+  useMemo: (factory: () => unknown) => useSlot(factory).value,
+  useRef: (current: unknown) => useSlot(() => ({ current })).value,
+  useState: (initial: unknown) => {
+    const { value, set } = useSlot(() => typeof initial === 'function' ? initial() : initial)
+    return [value, set]
+  },
 }))
 
 const initialLocale = getLocale()
@@ -39,7 +62,11 @@ beforeEach(() => {
 
 afterEach(() => {
   effects.length = 0
-  resumeJoin.mockClear()
+  appHooks.length = 0
+  formHooks.length = 0
+  session.phase = 'idle'
+  session.error = null
+  vi.resetAllMocks()
   setLocale(initialLocale)
   vi.unstubAllGlobals()
 })
@@ -55,14 +82,26 @@ function walk(children: ComponentChildren): VNode<Props>[] {
     })
 }
 
-function initialize(search: string) {
-  vi.stubGlobal('location', { search })
-  const join = walk(App()).find((node) => node.type === JoinScreen) as
+function renderApp() {
+  hooks = appHooks
+  hookIndex = 0
+  const app = walk(App())
+  const join = app.find((node) => node.type === JoinScreen) as
     VNode<Parameters<typeof JoinScreen>[0]> | undefined
+  hooks = formHooks
+  hookIndex = 0
   const form = join ? walk(JoinScreen(join.props)) : []
   for (const effect of effects.splice(0)) effect()?.()
-  return form
+  return { app, form }
 }
+
+function initialize(search: string) {
+  vi.stubGlobal('location', { search })
+  return renderApp().form
+}
+
+const retryButton = (form: VNode<Props>[], label = t('resume.retry')) =>
+  form.find((node) => node.type === 'button' && node.props.children === label)
 
 it.each([
   ['en', 'This invite link contains an invalid room ID. Enter a valid room ID to join.'],
@@ -73,6 +112,7 @@ it.each([
   setLocale(locale)
   const form = initialize('?room=bad%20room')
   expect(resumeJoin).not.toHaveBeenCalled()
+  expect(retryButton(form)).toBeUndefined()
   expect(form.find((node) => node.props.role === 'alert')?.props.children).toBe(warning)
   expect(form.find((node) => node.props.id === 'join-room')?.props).toMatchObject({
     value: '',
@@ -91,4 +131,77 @@ it('prefills a valid invite to a different room', () => {
   expect(resumeJoin).not.toHaveBeenCalled()
   expect(form.find((node) => node.props.id === 'join-room')?.props.value).toBe('friend-room')
   expect(form.some((node) => node.props.role === 'alert')).toBe(false)
+  expect(retryButton(form)).toBeUndefined()
+})
+
+it.each([
+  ['en', 'Retry saved room'],
+  ['ja', '保存したルームへの参加を再試行'],
+  ['zh-CN', '重试加入已保存的房间'],
+  ['zh-TW', '重试加入已保存的房间'],
+] as const)('retries a failed resume with the saved room and profile in %s', async (locale, label) => {
+  setLocale(locale)
+  let finishRetry!: () => void
+  const pending = new Promise<void>((resolve) => { finishRetry = resolve })
+  resumeJoin.mockImplementationOnce(() => {
+    session.phase = 'error'
+    session.error = 'Connection failed'
+  }).mockImplementationOnce(async () => {
+    session.phase = 'joining'
+    session.error = null
+    await pending
+    session.phase = 'joined'
+  })
+  initialize('')
+  renderApp()
+  const { form } = renderApp()
+  expect(form.find((node) => node.props.role === 'alert')?.props.children).toBe('Connection failed')
+  const editRoom = form.find((node) => node.props.id === 'join-room')?.props.oninput as (event: unknown) => void
+  editRoom({ target: { value: 'edited-room' } })
+  const retry = retryButton(renderApp().form, label)
+  expect(retry?.props).toMatchObject({ type: 'button', disabled: false })
+  const click = retry?.props.onClick as () => Promise<void>
+  const attempt = click()
+  await click()
+  expect(resumeJoin.mock.calls).toEqual([[resume, profile], [resume, profile]])
+  const pendingForm = renderApp().form
+  expect(retryButton(pendingForm, label)?.props.disabled).toBe(true)
+  expect(pendingForm.find((node) => node.props.id === 'join-room')?.props.value).toBe('edited-room')
+  finishRetry()
+  await attempt
+  const joined = renderApp()
+  expect(joined.app.some((node) => node.type === GameOverlay)).toBe(true)
+  expect(joined.form).toEqual([])
+})
+
+it('keeps the retry hidden after canceling an automatic resume', () => {
+  setLocale('en')
+  initialize('')
+  const cancel = renderApp().app.find((node) => node.type === 'button' && node.props.children === 'Cancel')
+  const click = cancel?.props.onClick as () => void
+  click()
+  expect(session.cancelResumeJoin).toHaveBeenCalledOnce()
+  session.phase = 'error'
+  session.error = 'Connection failed'
+  expect(retryButton(renderApp().form)).toBeUndefined()
+})
+
+it('clears the retry when a manual join fails after a failed resume', () => {
+  setLocale('en')
+  initialize('')
+  session.phase = 'error'
+  session.error = 'Resume failed'
+  renderApp()
+  const { form } = renderApp()
+  expect(retryButton(form)).toBeDefined()
+  session.join.mockImplementationOnce(() => {
+    session.phase = 'error'
+    session.error = 'Connection failed'
+  })
+  const submit = form.find((node) => node.type === 'form')?.props.onSubmit as (event: unknown) => void
+  submit({ preventDefault() {} })
+  expect(session.join).toHaveBeenCalledOnce()
+  const failedForm = renderApp().form
+  expect(failedForm.find((node) => node.props.role === 'alert')?.props.children).toBe('Connection failed')
+  expect(retryButton(failedForm)).toBeUndefined()
 })

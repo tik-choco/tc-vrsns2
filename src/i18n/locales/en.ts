@@ -34,6 +34,7 @@ export const en = {
 
   // Resume (auto-rejoin the last room on startup)
   'resume.message': 'Resuming your last room "{roomId}"…',
+  'resume.retry': 'Retry saved room',
 
   // HUD / heads-up display
   'hud.peers': '{count} online',

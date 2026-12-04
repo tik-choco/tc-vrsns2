@@ -32,6 +32,7 @@ export const zh: Dict = {
 
   // Resume
   'resume.message': '正在重新加入上次的房间「{roomId}」…',
+  'resume.retry': '重试加入已保存的房间',
 
   // HUD
   'hud.peers': '{count} 人在线',

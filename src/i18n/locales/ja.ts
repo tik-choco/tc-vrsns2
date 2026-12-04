@@ -32,6 +32,7 @@ export const ja: Dict = {
 
   // Resume（前回のルームへの自動再参加）
   'resume.message': '前回のルーム「{roomId}」に再開中…',
+  'resume.retry': '保存したルームへの参加を再試行',
 
   // HUD
   'hud.peers': '{count}人がオンライン',

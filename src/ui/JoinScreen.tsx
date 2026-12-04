@@ -20,6 +20,7 @@ type Props = {
   initialRoomId: string
   discoveredRooms: DiscoveredRoom[]
   onJoin: (roomId: string, profile: { name: string; color: string }, visibility: RoomVisibility) => void
+  onRetryResume?: () => void
 }
 
 // Same pattern as ObjectsPanel's ERROR_KEYS: a classified failure always maps
@@ -32,7 +33,7 @@ const ERROR_KEYS: Record<JoinErrorCode, TranslationKey> = {
 const PUBLIC_LABEL_ID = 'join-public-label'
 const PUBLIC_HINT_ID = 'join-public-hint'
 
-export function JoinScreen({ busy, error, errorCode, initialProfile, initialRoomId, discoveredRooms, onJoin }: Props) {
+export function JoinScreen({ busy, error, errorCode, initialProfile, initialRoomId, discoveredRooms, onJoin, onRetryResume }: Props) {
   const { t } = useTranslation()
   const [roomId, setRoomId] = useState(initialRoomId)
   const [name, setName] = useState(initialProfile.name)
@@ -146,6 +147,12 @@ export function JoinScreen({ busy, error, errorCode, initialProfile, initialRoom
           <p class="field-error join-error" role="alert">
             {errorCode ? t(ERROR_KEYS[errorCode]) : error}
           </p>
+        )}
+
+        {onRetryResume && (
+          <button type="button" class="btn btn-ghost" disabled={busy} onClick={onRetryResume}>
+            {t('resume.retry')}
+          </button>
         )}
 
         <button type="submit" class="btn btn-primary join-submit" disabled={!canJoin}>

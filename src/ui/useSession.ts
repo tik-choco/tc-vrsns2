@@ -182,7 +182,7 @@ export type SessionApi = {
   // lifecycle
   join: (roomId: string, profile: PlayerProfile, visibility?: RoomVisibility) => Promise<void>
   /**
-   * Auto-resume join used once at startup when a resume record exists: joins
+   * Saved-room join used at startup and for explicit retries: joins
    * the recorded room, then (if not cancelled) restores the room's shared
    * world and the local player's last position. See app.tsx's resume overlay.
    */
@@ -2377,13 +2377,11 @@ export function useSession(): SessionApi {
   )
 
   /**
-   * Startup auto-resume join (see app.tsx's resume overlay): joins the
+   * Saved-room resume (see app.tsx's resume UI): joins the
    * recorded room and — unless cancelled in the meantime — restores the
    * recorded local pose. The room's world itself is no longer this function's
    * business: every join now restores the room's autosave (see join ->
-   * restoreSavedWorld), which covers the auto-resume case too. Runs exactly
-   * once per app load (guaranteed by the mount-only effect in app.tsx), so
-   * there's no risk of this yanking the player around later.
+   * restoreSavedWorld), which covers saved-room joins too.
    */
   const resumeJoin = useCallback(
     async (state: ResumeState, profile: PlayerProfile) => {

@@ -28,14 +28,11 @@ export function App() {
     [invalidInvite, urlRoomId, resumeRecord],
   )
 
-  // 'active' shows the resume overlay in place of JoinScreen while the
-  // mount-only auto-resume join below is in flight. Flips to 'inactive' on
-  // explicit cancel or once the join errors out (falls back to JoinScreen,
-  // which then shows the normal error surface via session.error) — see the
-  // effect below. A successful join just moves on to GameOverlay regardless
-  // of this flag (joined always wins in the render below).
-  const [resumeUi, setResumeUi] = useState<'active' | 'inactive'>(resumeRecord ? 'active' : 'inactive')
+  const [resumeUi, setResumeUi] = useState<'active' | 'failed' | 'retrying' | 'inactive'>(
+    resumeRecord ? 'active' : 'inactive',
+  )
   const autoResumeStarted = useRef(false)
+  const retryPending = useRef(false)
 
   // Kick off the auto-resume join exactly once per app load.
   useEffect(() => {
@@ -48,15 +45,21 @@ export function App() {
   }, [])
 
   useEffect(() => {
-    // Drop the overlay on any phase that isn't still in flight — 'idle' (the
-    // moment before the mount-only join above actually starts) and 'joining'
-    // are the only two that should leave it up. Written as a negation rather
-    // than `=== 'error'` so a future terminal phase can't quietly reintroduce
-    // the eternal spinner this whole fix exists to close off; 'joined' is
-    // included too, but is already a no-op there since showResume below is
-    // gated on `!joined` independently.
-    if (resumeUi === 'active' && session.phase !== 'idle' && session.phase !== 'joining') setResumeUi('inactive')
+    if (resumeUi !== 'active' && resumeUi !== 'retrying') return
+    if (session.phase === 'idle' || session.phase === 'joining') return
+    setResumeUi(session.phase === 'error' ? 'failed' : 'inactive')
   }, [resumeUi, session.phase])
+
+  const retryResume = async () => {
+    if (!resumeRecord || retryPending.current) return
+    retryPending.current = true
+    setResumeUi('retrying')
+    try {
+      await session.resumeJoin(resumeRecord, initialProfile)
+    } finally {
+      retryPending.current = false
+    }
+  }
 
   const cancelResume = useCallback(() => {
     // Flip the UI to JoinScreen immediately; session.cancelResumeJoin() lets
@@ -102,13 +105,14 @@ export function App() {
       )}
       {!joined && !showResume && (
         <JoinScreen
-          busy={session.phase === 'joining'}
+          busy={session.phase === 'joining' || resumeUi === 'retrying'}
           error={session.error ?? (invalidInvite ? t('join.invalidInvite') : null)}
           errorCode={session.errorCode}
           initialProfile={initialProfile}
           initialRoomId={initialRoomId}
           discoveredRooms={session.discoveredRooms}
           onJoin={handleJoin}
+          onRetryResume={resumeUi === 'failed' || resumeUi === 'retrying' ? retryResume : undefined}
         />
       )}
       {joined && (
