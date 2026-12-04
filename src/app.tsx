@@ -100,7 +100,7 @@ export function App() {
             <span class="resume-spinner" aria-hidden="true" />
             <p class="resume-message">{t('resume.message', { roomId: resumeRecord.roomId })}</p>
             <button type="button" class="btn btn-ghost" onClick={cancelResume}>
-              {t('common.cancel')}
+              {t('resume.chooseAnotherRoom')}
             </button>
           </div>
         </div>

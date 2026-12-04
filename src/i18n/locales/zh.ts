@@ -44,7 +44,8 @@ export const zh: Dict = {
   'join.manualRetry': '无法加入房间，请重试。',
 
   // Resume
-  'resume.message': '正在重新加入上次的房间「{roomId}」…',
+  'resume.message': '正在重新连接到房间「{roomId}」…',
+  'resume.chooseAnotherRoom': '选择其他房间',
   'resume.retry': '重试加入已保存的房间',
 
   // HUD

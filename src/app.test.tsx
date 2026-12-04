@@ -316,13 +316,29 @@ it.each([
   expect(pendingForm.some((node) => node.props.role === 'alert')).toBe(false)
 })
 
-it('keeps the retry hidden after canceling an automatic resume', () => {
-  setLocale('en')
-  initialize('')
-  const cancel = renderApp().app.find((node) => node.type === 'button' && node.props.children === 'Cancel')
-  const click = cancel?.props.onClick as () => void
+it.each([
+  ['en', 'Reconnecting to "resume-room"…', 'Choose another room'],
+  ['ja', 'ルーム「resume-room」に再接続中…', '別のルームを選ぶ'],
+  ['zh-CN', '正在重新连接到房间「resume-room」…', '选择其他房间'],
+] as const)('shows the saved room and allows switching during reconnect in %s', (locale, message, label) => {
+  setLocale(locale)
+  resumeJoin.mockImplementationOnce(() => {
+    session.phase = 'joining'
+    return new Promise(() => {})
+  })
+  expect(initialize('')).toEqual([])
+  expect(resumeJoin).toHaveBeenCalledWith(resume, profile)
+  const { app } = renderApp()
+  expect(app.find((node) => node.props.class === 'resume-message')?.props.children).toBe(message)
+  const switchRoom = app.find((node) => node.type === 'button' && node.props.children === label)
+  expect(switchRoom).toBeDefined()
+  const click = switchRoom?.props.onClick as () => void
   click()
   expect(session.cancelResumeJoin).toHaveBeenCalledOnce()
+  const switched = renderApp()
+  expect(switched.form.some((node) => node.props.id === 'join-room')).toBe(true)
+  expect(switched.app.some((node) => node.props.class === 'resume-message')).toBe(false)
+  expect(session.phase).toBe('joining')
   session.phase = 'error'
   session.error = 'Connection failed'
   expect(retryButton(renderApp().form)).toBeUndefined()

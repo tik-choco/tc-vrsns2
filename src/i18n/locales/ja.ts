@@ -44,7 +44,8 @@ export const ja: Dict = {
   'join.manualRetry': 'ルームに参加できませんでした。もう一度参加してください。',
 
   // Resume（前回のルームへの自動再参加）
-  'resume.message': '前回のルーム「{roomId}」に再開中…',
+  'resume.message': 'ルーム「{roomId}」に再接続中…',
+  'resume.chooseAnotherRoom': '別のルームを選ぶ',
   'resume.retry': '保存したルームへの参加を再試行',
 
   // HUD

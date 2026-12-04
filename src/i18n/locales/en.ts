@@ -46,7 +46,8 @@ export const en = {
   'join.manualRetry': 'Could not join the room. Try joining again.',
 
   // Resume (auto-rejoin the last room on startup)
-  'resume.message': 'Resuming your last room "{roomId}"…',
+  'resume.message': 'Reconnecting to "{roomId}"…',
+  'resume.chooseAnotherRoom': 'Choose another room',
   'resume.retry': 'Retry saved room',
 
   // HUD / heads-up display
