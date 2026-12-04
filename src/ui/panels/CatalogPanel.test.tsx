@@ -10,7 +10,7 @@ vi.mock('preact/hooks', () => ({
   useState: (initial: unknown) => [initial, () => {}],
 }))
 
-type ElementProps = { children?: ComponentChildren; class?: string }
+type ElementProps = { children?: ComponentChildren; class?: string; href?: string; target?: string; rel?: string }
 
 function findElement(
   children: ComponentChildren,
@@ -21,6 +21,12 @@ function findElement(
     const match = matches(child) ? child : findElement(child.props.children, matches)
     if (match) return match
   }
+}
+
+function textOf(children: ComponentChildren): string {
+  return toChildArray(children)
+    .map((child) => (isValidElement(child) ? textOf((child as VNode<ElementProps>).props.children) : String(child)))
+    .join('')
 }
 
 const initialLocale = getLocale()
@@ -50,5 +56,13 @@ it.each([
   const panel = CatalogPanel(catalog!.props as unknown as Parameters<typeof CatalogPanel>[0])
   const emptyState = findElement(panel, (element) => element.props.class === 'catalog-empty')
   expect(findElement(emptyState, (element) => element.props.children === message)).toBeDefined()
-  expect(findElement(emptyState, (element) => element.props.children === hint)).toBeDefined()
+  const hintElement = findElement(emptyState, (element) => element.props.class === 'catalog-hint')
+  expect(hintElement).toBeDefined()
+  expect(textOf(hintElement!.props.children)).toBe(hint)
+  const link = findElement(hintElement!.props.children, (element) => element.type === 'a')
+  expect(link).toBeDefined()
+  expect(link!.props.href).toBe('../tc-storage/')
+  expect(link!.props.target).toBe('_blank')
+  expect(link!.props.rel).toContain('noopener')
+  expect(textOf(link!.props.children)).toBe('tc-storage')
 })

@@ -73,7 +73,7 @@ export const en = {
   'avatar.equipped': 'Equipped',
   'avatar.remove': 'Remove',
   'avatar.empty': 'No avatars available yet.',
-  'avatar.emptyHint': 'Upload or drag in a VRM file, or add one to tc-storage.',
+  'avatar.emptyHint': 'Upload or drag in a VRM file, or add one to {storage}.',
   'avatar.selectPrompt': 'Select an avatar to preview.',
   'avatar.name': 'Name',
   'avatar.author': 'Author',

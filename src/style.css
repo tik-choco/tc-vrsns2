@@ -2312,6 +2312,10 @@ body {
   font-size: 0.78rem;
   color: var(--text-faint);
 }
+.catalog-hint-link {
+  color: inherit;
+  text-decoration: underline;
+}
 .preview-actions {
   display: flex;
   flex-direction: column;

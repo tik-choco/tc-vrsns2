@@ -31,6 +31,26 @@ function isEquippable(entry: CharacterIndexEntry): boolean {
   return Boolean(entry.vrmChecksum)
 }
 
+/** Sibling app on the same origin (all tc-* apps deploy side by side). */
+export const TC_STORAGE_URL = '../tc-storage/'
+
+/**
+ * Renders a translated hint whose `{storage}` slot becomes a link to
+ * tc-storage, keeping each locale's word order intact.
+ */
+function storageHint(text: string) {
+  const [before, after = ''] = text.split('{storage}')
+  return (
+    <>
+      {before}
+      <a class="catalog-hint-link" href={TC_STORAGE_URL} target="_blank" rel="noopener noreferrer">
+        tc-storage
+      </a>
+      {after}
+    </>
+  )
+}
+
 export function AvatarPanel(props: Props) {
   const { t } = useTranslation()
 
@@ -67,7 +87,7 @@ export function AvatarPanel(props: Props) {
         uploadingLabel={t('avatar.uploading')}
         selectPrompt={t('avatar.selectPrompt')}
         emptyLabel={props.townCharacters.length === 0 ? t('avatar.empty') : undefined}
-        emptyHint={props.townCharacters.length === 0 ? t('avatar.emptyHint') : undefined}
+        emptyHint={props.townCharacters.length === 0 ? storageHint(t('avatar.emptyHint')) : undefined}
         defaultCard={{
           label: t('avatar.default'),
           active: props.currentAvatarCid === null,

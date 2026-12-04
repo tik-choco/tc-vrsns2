@@ -56,7 +56,9 @@ type Props = {
    * reads better than the generic 'catalog.empty' for a props catalog).
    * Falls back to 'catalog.empty' when omitted. */
   emptyLabel?: string
-  emptyHint?: string
+  /** Rich content allowed so a hint can carry links (AvatarPanel links out
+   * to tc-storage). */
+  emptyHint?: ComponentChildren
 }
 
 // Shared inventory layout for the avatar/world/objects panels: a search +

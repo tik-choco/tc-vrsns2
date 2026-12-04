@@ -71,7 +71,7 @@ export const zh: Dict = {
   'avatar.equipped': '使用中',
   'avatar.remove': '删除',
   'avatar.empty': '暂无可用的头像。',
-  'avatar.emptyHint': '上传或拖入 VRM 文件，或将文件添加到 tc-storage。',
+  'avatar.emptyHint': '上传或拖入 VRM 文件，或将文件添加到 {storage}。',
   'avatar.selectPrompt': '选择一个虚拟形象进行预览。',
   'avatar.name': '名称',
   'avatar.author': '作者',
